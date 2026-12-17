@@ -1139,7 +1139,6 @@
 
         const card = document.createElement('button');
         card.type = 'button';
-        card.title = fullCatTip;
         card.onmouseenter = () => showTip(card, fullCatTip);
         card.onmouseleave = hideTip;
         card.onclick = () => selectCategory(cat.key);
@@ -1183,7 +1182,6 @@
         const fullQTip = '#' + dNum + ' ' + q.title + ' [' + q.diff + ' • ' + q.lang + ']' + (isDone ? ' ✓ Solved' : '');
         const tile = document.createElement('button');
         tile.type = 'button';
-        tile.title = fullQTip;
         tile.onmouseenter = () => showTip(tile, fullQTip);
         tile.onmouseleave = hideTip;
         tile.onclick = () => selectQuestion(q.id);
