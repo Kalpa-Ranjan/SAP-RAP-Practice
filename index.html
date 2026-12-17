@@ -1416,6 +1416,70 @@
       return errs;
     }
 
+    function checkLanguageSyntax(clean, lang) {
+      const errs = [...checkDelimiters(clean)];
+      const lines = clean.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+      if (lang.includes('ABAP')) {
+        if (/\/\//.test(clean.replace(/'[^']*'/g, ''))) {
+          errs.push('E108: ABAP uses " or * for comments, not //.');
+        }
+        if (!/\.\s*$/.test(clean)) {
+          errs.push('E100: ABAP syntax error — missing trailing period (.) at the end of statement.');
+        }
+        if (/\bMETHOD\b/i.test(clean) && !/\bENDMETHOD\s*\./i.test(clean)) errs.push('E101: Unclosed METHOD block — missing ENDMETHOD.');
+        if (/\bCLASS\b/i.test(clean) && !/\bENDCLASS\s*\./i.test(clean)) errs.push('E102: Unclosed CLASS block — missing ENDCLASS.');
+        if (/^\s*IF\s+/im.test(clean) && !/\bENDIF\s*\./i.test(clean)) errs.push('E103: Unclosed IF block — missing ENDIF.');
+        if (/^\s*LOOP\s+/im.test(clean) && !/\bENDLOOP\s*\./i.test(clean)) errs.push('E104: Unclosed LOOP block — missing ENDLOOP.');
+        if (/^\s*TRY\s*\./im.test(clean) && !/\bENDTRY\s*\./i.test(clean)) errs.push('E104b: Unclosed TRY block — missing ENDTRY.');
+        const hasAbapKw = /\b(READ\s+ENTIT|MODIFY\s+ENTIT|COMMIT\s+ENTITIES|ROLLBACK\s+ENTITIES|CONVERT\s+KEY|SELECT\b|METHOD\b|CLASS\b|DATA\b|IF\b|LOOP\b|APPEND\b|DELETE\b|INSERT\b|AUTHORITY-CHECK\b|RAISE\b|RETURN\b|go_env|lo_proc)\b/i.test(clean);
+        if (!hasAbapKw) {
+          errs.push('E107: Unrecognized ABAP / EML statement.');
+        }
+      } else if (lang === 'DDIC Table') {
+        if (!/\bdefine\s+table\b/i.test(clean)) errs.push('E109: DDIC Table must contain "define table <name> { ... }".');
+        if (!/\{[\s\S]*\}/.test(clean)) errs.push('E110: Missing table body "{ ... }".');
+        const bodyMatch = clean.match(/\{([\s\S]*)\}/);
+        if (bodyMatch) {
+          const bodyLines = bodyMatch[1].split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('@'));
+          const joined = bodyLines.join(' ');
+          if (joined && !/;\s*$/.test(joined)) {
+            errs.push('E105: Missing semicolon (;) at end of field definition in table body.');
+          }
+        }
+      } else if (lang === 'RAP BDEF') {
+        const hasBdefKw = /\b(managed|unmanaged|projection|extension|define\s+behavior|extend\s+behavior|define\s+(own\s+)?authorization)\b/i.test(clean);
+        if (!hasBdefKw) errs.push('E111: Missing valid BDEF header keyword (e.g. managed, projection, define behavior).');
+        const bodyMatch = clean.match(/\{([\s\S]*)\}/);
+        if (bodyMatch) {
+          bodyMatch[1].split(/\r?\n/).forEach(l => {
+            const t = l.trim();
+            if (!t || t === '{' || t === '}' || t.endsWith('{') || t.endsWith('}') || t.endsWith(';')) return;
+            // Allow multi-line mapping or brace blocks; flag standalone single-line statements missing ';'
+            if (/^(create|update|delete|use\s+|action|internal\s+action|static\s+action|determination|validation|draft\s+|field\s+|event\s+|association\s+)/i.test(t) && !/\{/.test(t) && !/;\s*$/.test(t)) {
+              errs.push('E105: Missing semicolon (;) after "' + t + '".');
+            }
+          });
+        }
+      } else if (lang === 'DCL') {
+        if (!/\bdefine\s+role\b/i.test(clean)) errs.push('E112: DCL must contain "define role <Name> { ... }".');
+        if (!/\bgrant\s+select\s+on\b/i.test(clean)) errs.push('E113: Missing "grant select on <Entity>" inside role.');
+        if (/\{[\s\S]*\}/.test(clean) && !/;\s*\}/.test(clean)) errs.push('E105: Missing semicolon (;) at end of grant statement.');
+      } else if (lang === 'RAP SRVD') {
+        if (!/\bdefine\s+service\b/i.test(clean)) errs.push('E114: Service Definition must contain "define service <Name> { ... }".');
+        if (!/\bexpose\b/i.test(clean)) errs.push('E115: Service Definition must expose at least one CDS entity.');
+        if (!/;\s*\}/.test(clean)) errs.push('E105: Missing semicolon (;) on expose statement.');
+      } else if (lang === 'CDS DDL' || lang === 'CDS DDLX') {
+        const hasCdsKw = /\b(define\s+(root\s+)?view|define\s+table\s+function|define\s+custom\s+entity|extend\s+view|annotate\s+entity)\b/i.test(clean);
+        if (!hasCdsKw) errs.push('E116: Missing valid CDS keyword (define view entity / define table function / extend view / annotate entity).');
+        if (!/\{[\s\S]*\}/.test(clean)) errs.push('E110: Missing CDS element block "{ ... }".');
+        if (/\bdefine\s+table\s+function\b/i.test(clean) && !/;\s*$/.test(clean)) errs.push('E105: CDS Table Function must end with a semicolon (;).');
+        if (/\bannotate\s+entity\b/i.test(clean) && !/;\s*\}/.test(clean)) errs.push('E105: Metadata Extension elements must end with a semicolon (;).');
+      }
+
+      return errs;
+    }
+
     let runTimer = null;
     let runTimer2 = null;
     let runCounter = 0;
@@ -1473,14 +1537,7 @@
           return;
         }
 
-        const syntaxErrors = [...checkDelimiters(clean)];
-        if (q.lang.includes('ABAP')) {
-          if (!/\.\s*$/.test(clean)) syntaxErrors.push('E100: ABAP syntax error — missing trailing period (.) at the end of statement.');
-          if (/\bMETHOD\b/i.test(clean) && !/\bENDMETHOD\s*\./i.test(clean)) syntaxErrors.push('E101: Unclosed METHOD block — missing ENDMETHOD.');
-          if (/\bCLASS\b/i.test(clean) && !/\bENDCLASS\s*\./i.test(clean)) syntaxErrors.push('E102: Unclosed CLASS block — missing ENDCLASS.');
-          if (/^\s*IF\s+/im.test(clean) && !/\bENDIF\s*\./i.test(clean)) syntaxErrors.push('E103: Unclosed IF block — missing ENDIF.');
-          if (/^\s*LOOP\s+/im.test(clean) && !/\bENDLOOP\s*\./i.test(clean)) syntaxErrors.push('E104: Unclosed LOOP block — missing ENDLOOP.');
-        }
+        const syntaxErrors = checkLanguageSyntax(clean, q.lang);
 
         if (syntaxErrors.length) {
           setRunningUI(false);
