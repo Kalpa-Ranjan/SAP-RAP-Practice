@@ -62,7 +62,7 @@
             <div id="progress-bar" class="h-full bg-[var(--success)] transition-all duration-300" style="width: 0%"></div>
           </div>
         </div>
-        <button id="theme-btn" type="button" onclick="toggleTheme()" title="Switch Default / Dark Theme" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors cursor-pointer">
+        <button id="theme-btn" type="button" onclick="toggleTheme()" title="Switch Light / Dark Theme" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors cursor-pointer">
           <span id="theme-icon">&#9790;</span>
           <span id="theme-label">Dark</span>
         </button>
@@ -1374,10 +1374,10 @@
     };
 
     let hasHostTheme = false;
-    let currentTheme = 'default';
+    let currentTheme = 'light';
 
-    function applyTheme(mode) {
-      currentTheme = mode === 'dark' ? 'dark' : 'default';
+    function applyTheme(mode, isInitial) {
+      currentTheme = mode === 'dark' ? 'dark' : 'light';
       const root = document.documentElement;
       const icon = document.getElementById('theme-icon');
       const lbl = document.getElementById('theme-label');
@@ -1385,7 +1385,7 @@
       if (root && root.style) {
         if (currentTheme === 'dark') {
           Object.keys(DARK_TOKENS).forEach(k => root.style.setProperty(k, DARK_TOKENS[k]));
-        } else if (hasHostTheme) {
+        } else if (isInitial && hasHostTheme) {
           Object.keys(DARK_TOKENS).forEach(k => root.style.removeProperty(k));
         } else {
           Object.keys(LIGHT_TOKENS).forEach(k => root.style.setProperty(k, LIGHT_TOKENS[k]));
@@ -1395,18 +1395,20 @@
       if (icon && lbl) {
         if (currentTheme === 'dark') {
           icon.innerHTML = '&#9728;';
-          lbl.textContent = 'Default';
+          lbl.textContent = 'Light';
         } else {
           icon.innerHTML = '&#9790;';
           lbl.textContent = 'Dark';
         }
       }
 
-      try { window.localStorage.setItem(THEME_KEY, currentTheme); } catch (e) {}
+      if (!isInitial) {
+        try { window.localStorage.setItem(THEME_KEY, currentTheme); } catch (e) {}
+      }
     }
 
     function toggleTheme() {
-      applyTheme(currentTheme === 'dark' ? 'default' : 'dark');
+      applyTheme(currentTheme === 'dark' ? 'light' : 'dark', false);
     }
 
     function initStandaloneTheme() {
@@ -1417,10 +1419,10 @@
         }
         let saved = '';
         try { saved = window.localStorage.getItem(THEME_KEY) || ''; } catch (e) {}
-        if (saved === 'dark' || saved === 'default') {
-          applyTheme(saved);
+        if (saved === 'dark' || saved === 'light') {
+          applyTheme(saved, false);
         } else {
-          applyTheme('default');
+          applyTheme('light', true);
         }
       } catch (e) {}
     }
