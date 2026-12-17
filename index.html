@@ -80,20 +80,24 @@
   </header>
 
   <div class="max-w-7xl mx-auto p-3 sm:p-5 space-y-4">
-    <!-- LeetCode-Style Split Layout: Left Bar (Questions) + Right Workspace (Fiori Object Page + IDE) -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-      <!-- LEFT BAR: Categories + Problem List (LeetCode style) -->
-      <aside id="left-sidebar" class="lg:col-span-4 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 shadow-sm space-y-3 lg:sticky lg:top-16">
+    <!-- LeetCode-Style Resizable Split Layout: Left Bar (Questions) + Draggable Resizer + Right Workspace -->
+    <div id="split-container" class="flex flex-col lg:flex-row gap-3 lg:gap-0 items-stretch lg:items-start" style="--sidebar-w: 360px;">
+      <!-- LEFT BAR: Categories + Problem List -->
+      <aside id="left-sidebar" class="w-full lg:w-[var(--sidebar-w)] lg:shrink-0 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 shadow-sm space-y-3 lg:sticky lg:top-16 min-w-0">
         <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <h2 class="text-xs font-bold uppercase tracking-wide text-[var(--foreground)]">Problem List</h2>
+          <div class="flex items-center gap-1.5 min-w-0">
+            <h2 class="text-xs font-bold uppercase tracking-wide text-[var(--foreground)] truncate">Problem List</h2>
             <span id="visible-count" class="px-2 py-0.5 rounded-full text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] tabular-nums">10 shown</span>
           </div>
-          <select id="status-filter" onchange="renderList()" class="shrink-0 px-2 py-1 rounded-lg text-xs font-medium bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
-            <option value="ALL">All</option>
-            <option value="TODO">Unsolved</option>
-            <option value="DONE">Solved</option>
-          </select>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="nudgeSidebar(-60)" title="Squeeze Left Bar" class="hidden lg:inline-flex items-center justify-center w-6 h-6 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer">&lsaquo;</button>
+            <button type="button" onclick="nudgeSidebar(60)" title="Expand Left Bar" class="hidden lg:inline-flex items-center justify-center w-6 h-6 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer">&rsaquo;</button>
+            <select id="status-filter" onchange="renderList()" class="px-2 py-1 rounded-lg text-xs font-medium bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
+              <option value="ALL">All</option>
+              <option value="TODO">Unsolved</option>
+              <option value="DONE">Solved</option>
+            </select>
+          </div>
         </div>
 
         <!-- 2x5 Category Tiles inside Left Bar -->
@@ -106,8 +110,13 @@
         </div>
       </aside>
 
-      <!-- RIGHT WORKSPACE: Fiori Object Page + Editor + Console + Data Preview -->
-      <main id="main-workspace" class="lg:col-span-8 space-y-4 min-w-0">
+      <!-- Draggable Splitter Handle (Desktop) -->
+      <div id="split-resizer" title="Drag to expand or squeeze left bar (double-click to reset)" class="hidden lg:flex w-3.5 shrink-0 self-stretch items-center justify-center cursor-col-resize select-none group">
+        <div class="w-1 h-20 rounded-full bg-[var(--border)] group-hover:bg-[var(--primary)] transition-colors"></div>
+      </div>
+
+      <!-- RIGHT WORKSPACE: Object Page + Editor + Console + Data Preview -->
+      <main id="main-workspace" class="flex-1 space-y-4 min-w-0">
         <!-- Fiori Object Page Card (Header + Editor) -->
         <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm overflow-hidden">
           <!-- Object Page Header -->
@@ -966,14 +975,60 @@
     ];
     let selectedCat = 'CDS';
     let sidebarOpen = true;
+    let sidebarWidth = 360;
+
+    function setSidebarWidth(px) {
+      const cont = document.getElementById('split-container');
+      const maxW = cont && cont.clientWidth ? Math.max(320, cont.clientWidth - 360) : 640;
+      sidebarWidth = Math.max(230, Math.min(px, maxW));
+      if (cont && cont.style) cont.style.setProperty('--sidebar-w', sidebarWidth + 'px');
+    }
+
+    function nudgeSidebar(delta) {
+      if (!sidebarOpen) toggleSidebar();
+      setSidebarWidth(sidebarWidth + delta);
+    }
 
     function toggleSidebar() {
       sidebarOpen = !sidebarOpen;
       const sb = document.getElementById('left-sidebar');
-      const mw = document.getElementById('main-workspace');
+      const rz = document.getElementById('split-resizer');
       if (sb) sb.classList.toggle('hidden', !sidebarOpen);
-      if (mw) {
-        mw.className = (sidebarOpen ? 'lg:col-span-8' : 'lg:col-span-12') + ' space-y-4 min-w-0';
+      if (rz) rz.classList.toggle('lg:flex', sidebarOpen);
+    }
+
+    function initSidebarResizer() {
+      const rz = document.getElementById('split-resizer');
+      const cont = document.getElementById('split-container');
+      if (!rz || !cont || typeof rz.addEventListener !== 'function') return;
+
+      let dragging = false;
+      const onMove = (clientX) => {
+        if (!dragging) return;
+        const rect = cont.getBoundingClientRect();
+        setSidebarWidth(clientX - rect.left);
+      };
+      const stopDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        if (document.body) document.body.style.userSelect = '';
+      };
+
+      rz.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        dragging = true;
+        if (document.body) document.body.style.userSelect = 'none';
+      });
+      rz.addEventListener('touchstart', () => { dragging = true; }, { passive: true });
+      rz.addEventListener('dblclick', () => setSidebarWidth(360));
+
+      if (typeof window.addEventListener === 'function') {
+        window.addEventListener('mousemove', (e) => onMove(e.clientX));
+        window.addEventListener('touchmove', (e) => {
+          if (e.touches && e.touches[0]) onMove(e.touches[0].clientX);
+        }, { passive: true });
+        window.addEventListener('mouseup', stopDrag);
+        window.addEventListener('touchend', stopDrag);
       }
     }
 
@@ -1517,6 +1572,7 @@
     }
 
     initStandaloneTheme();
+    initSidebarResizer();
     saveProgress();
     renderSandbox();
     selectQuestion(1);
