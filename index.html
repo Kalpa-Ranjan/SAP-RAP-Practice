@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAP RAP 121 Coding Challenges &amp; Simulator</title>
+  <title>SAP RAP 125 Coding Challenges &amp; Simulator</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -46,7 +46,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-[var(--foreground)] truncate">SAP RAP Workbench</h1>
-            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">121 Challenges</span>
+            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">125 Challenges</span>
           </div>
           <p class="hidden sm:block text-xs text-[var(--muted-foreground)] truncate">
             CDS &bull; BDEF &bull; EML &bull; Drafts &bull; DCL &bull; Events &bull; AMDP &bull; Clean Core
@@ -57,7 +57,7 @@
       <!-- Shell Search + Progress + Actions -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <div class="flex items-center gap-2 px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)]">
-          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 121 Solved</span>
+          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 125 Solved</span>
           <div class="hidden sm:block w-16 h-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
             <div id="progress-bar" class="h-full bg-[var(--success)] transition-all duration-300" style="width: 0%"></div>
           </div>
@@ -875,6 +875,28 @@
        "managed implementation in class zbp_i_travel unique;\nstrict ( 2 );\n// Define context and enable privileged mode\n",
        "managed implementation in class zbp_i_travel unique;\nstrict ( 2 );\ndefine authorization context NoCheckWhenPrivileged {\n  'Z_AGENCY';\n}\nwith privileged mode disabling NoCheckWhenPrivileged;",
        [["define\\s+authorization\\s+context\\s+nocheckwhenprivileged","E342: Missing 'define authorization context NoCheckWhenPrivileged'."],["with\\s+privileged\\s+mode\\s+disabling\\s+nocheckwhenprivileged\\s*;","E343: Missing 'with privileged mode disabling NoCheckWhenPrivileged;'."]],
+       []],
+
+      // === Final Niche RAP Topics (122-125) ===
+      [122,"CDS","Beginner","CDS DDL","Define 3-Layer RAP BO Interface (transactional_interface)","Create a C1-usable RAP BO Interface view I_TravelTP with 'provider contract transactional_interface' as projection on R_TravelTP.","3-layer RAP BO Interfaces use 'provider contract transactional_interface'.",
+       "define root view entity I_TravelTP\n  // Add transactional_interface contract\n{\n  key TravelId,\n      AgencyId\n}",
+       "define root view entity I_TravelTP\n  provider contract transactional_interface\n  as projection on R_TravelTP\n{\n  key TravelId,\n      AgencyId\n}",
+       [["provider\\s+contract\\s+transactional_interface","E344: Missing 'provider contract transactional_interface'."],["as\\s+projection\\s+on\\s+r_traveltp","E345: Missing 'as projection on R_TravelTP'."]],
+       []],
+      [123,"MODIFY","Beginner","ABAP EML","Short Form MODIFY ENTITY Statement","Use singular short-form 'MODIFY ENTITY zi_travel' to update Description of TravelId '00000001' to 'Short Form'.","Short form omits 'OF' and uses 'MODIFY ENTITY zi_travel UPDATE FIELDS (...)'.",
+       "// Write short-form MODIFY ENTITY\n",
+       "MODIFY ENTITY zi_travel\n  UPDATE FIELDS ( Description )\n  WITH VALUE #( ( TravelId = '00000001' Description = 'Short Form' ) )\n  FAILED DATA(lt_failed)\n  REPORTED DATA(lt_reported).",
+       [["modify\\s+entity\\s+zi_travel","E346: Short form must start with 'MODIFY ENTITY zi_travel'."],["update\\s+fields\\s*\\(\\s*description\\s*\\)","E347: Missing 'UPDATE FIELDS ( Description )'."]],
+       []],
+      [124,"CLEANCORE","Intermediate","ABAP Cloud","Create Remote OData Proxy (cl_web_odata_client_factory)","Instantiate a remote OData V2 client proxy via cl_web_odata_client_factory=>create_v2_remote_proxy for service consumption model 'ZSC_GR_DATA' and io_http_client.","Syntax: cl_web_odata_client_factory=>create_v2_remote_proxy( iv_service_definition_name = ... io_http_client = ... iv_relative_service_root = ... ).",
+       "\" Instantiate remote OData proxy\n",
+       "DATA(lo_proxy) = cl_web_odata_client_factory=>create_v2_remote_proxy(\n  iv_service_definition_name = 'ZSC_GR_DATA'\n  io_http_client             = lo_http_client\n  iv_relative_service_root   = '/sap/opu/odata/sap/API_GRTRANSACTIONDATA_SRV/' ).",
+       [["cl_web_odata_client_factory=>create_v2_remote_proxy","E348: Missing 'cl_web_odata_client_factory=>create_v2_remote_proxy'."],["iv_service_definition_name","E349: Pass 'iv_service_definition_name'."],["io_http_client","E350: Pass 'io_http_client'."]],
+       []],
+      [125,"SERVICE","Advanced","ABAP Cloud","Schedule Async Task with bgPF (cl_bgmc_process_factory)","Use cl_bgmc_process_factory=>get_default( )->create( ) to create a background process, call set_name, set_operation( lo_op ), and save_for_execution( ).","In RAP save_modified, use set_operation( lo_op ) and save_for_execution( ).",
+       "\" Trigger controlled bgPF operation\n",
+       "DATA(lo_proc) = cl_bgmc_process_factory=>get_default( )->create( ).\nlo_proc->set_name( 'Z_RAP_BGPF_TASK' ).\nlo_proc->set_operation( lo_op ).\nlo_proc->save_for_execution( ).",
+       [["cl_bgmc_process_factory=>get_default","E351: Missing 'cl_bgmc_process_factory=>get_default( )'."],["->set_operation","E352: Assign operation via '->set_operation( ... )'."],["->save_for_execution","E353: Persist task via '->save_for_execution( )'."]],
        []]
     ];
 
@@ -1011,9 +1033,11 @@
     ];
 
     const FLOW_ORDER = {
-      DDIC:    [107, 108, 109, 110, 111, 112, 113],
-      CDS:     [1, 2, 3, 4, 5, 6, 7, 8, 9, 102, 105, 10],
-      SERVICE: [101, 106, 114, 115]
+      DDIC:      [107, 108, 109, 110, 111, 112, 113],
+      CDS:       [1, 2, 3, 122, 4, 5, 6, 7, 8, 9, 102, 105, 10],
+      MODIFY:    [31, 32, 33, 123, 34, 35, 36, 37, 38, 39, 40],
+      CLEANCORE: [91, 92, 93, 94, 95, 96, 124, 97, 98, 99, 100],
+      SERVICE:   [101, 106, 114, 115, 125]
     };
     function sortByRapFlow(qs, catKey) {
       const order = FLOW_ORDER[catKey];
