@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAP RAP 106 Coding Challenges &amp; Simulator</title>
+  <title>SAP RAP 110 Coding Challenges &amp; Simulator</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -46,7 +46,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-[var(--foreground)] truncate">SAP RAP Workbench</h1>
-            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">106 Challenges</span>
+            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">110 Challenges</span>
           </div>
           <p class="hidden sm:block text-xs text-[var(--muted-foreground)] truncate">
             CDS &bull; BDEF &bull; EML &bull; Drafts &bull; DCL &bull; Events &bull; AMDP &bull; Clean Core
@@ -57,7 +57,7 @@
       <!-- Shell Search + Progress + Actions -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <div class="flex items-center gap-2 px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)]">
-          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 106 Solved</span>
+          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 110 Solved</span>
           <div class="hidden sm:block w-16 h-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
             <div id="progress-bar" class="h-full bg-[var(--success)] transition-all duration-300" style="width: 0%"></div>
           </div>
@@ -786,7 +786,27 @@
        "METHOD class_setup.\n  \" Create CDS test double and insert mock rows\nENDMETHOD.",
        "METHOD class_setup.\n  go_env = cl_cds_test_environment=>create( i_for_entity = 'ZI_TRAVEL' ).\n  go_env->insert_test_data( i_data = lt_mock_travel ).\nENDMETHOD.",
        [["cl_cds_test_environment=>create","E304: Missing 'cl_cds_test_environment=>create(...)'."],["->insert_test_data","E305: Populate mock data using 'go_env->insert_test_data(...)'."]],
-       [["commit\\s+entities","E306: class_setup only prepares test doubles; run COMMIT ENTITIES inside test methods."]]]
+       [["commit\\s+entities","E306: class_setup only prepares test doubles; run COMMIT ENTITIES inside test methods."]]],
+      [107,"SERVICE","Beginner","DDIC Table","Define a Transparent Database Table (ztravel)","Define transparent table ztravel with @AbapCatalog.tableCategory : #TRANSPARENT, @AbapCatalog.deliveryClass : #A, key client : abap.clnt not null;, and key travel_id : /dmo/travel_id not null;.","Use 'define table ztravel { key client : abap.clnt not null; key travel_id : /dmo/travel_id not null; ... }'.",
+       "@AbapCatalog.tableCategory : #TRANSPARENT\n@AbapCatalog.deliveryClass : #A\n// Define table ztravel\n",
+       "@EndUserText.label : 'Travel Database Table'\n@AbapCatalog.tableCategory : #TRANSPARENT\n@AbapCatalog.deliveryClass : #A\ndefine table ztravel {\n  key client    : abap.clnt not null;\n  key travel_id : /dmo/travel_id not null;\n  agency_id     : /dmo/agency_id;\n}",
+       [["@abapcatalog\\.tablecategory\\s*:\\s*#transparent","E307: Missing '@AbapCatalog.tableCategory : #TRANSPARENT'."],["define\\s+table\\s+ztravel","E308: Missing 'define table ztravel'."],["key\\s+client\\s*:\\s*abap\\.clnt\\s+not\\s+null\\s*;","E309: Client key must be 'key client : abap.clnt not null;'."],["key\\s+travel_id\\s*:\\s*/dmo/travel_id\\s+not\\s+null\\s*;","E310: Missing 'key travel_id : /dmo/travel_id not null;'."]],
+       []],
+      [108,"SERVICE","Beginner","DDIC Table","Add Currency Amount Field in Database Table","In define table ztravel, add total_price : abap.curr(16,2); linked with @Semantics.amount.currencyCode : 'ztravel.currency_code' and currency_code : abap.cuky;.","Syntax: @Semantics.amount.currencyCode : 'ztravel.currency_code'",
+       "define table ztravel {\n  key client    : abap.clnt not null;\n  key travel_id : /dmo/travel_id not null;\n  // Add total_price & currency_code\n}",
+       "define table ztravel {\n  key client    : abap.clnt not null;\n  key travel_id : /dmo/travel_id not null;\n  @Semantics.amount.currencyCode : 'ztravel.currency_code'\n  total_price   : abap.curr(16,2);\n  currency_code : abap.cuky;\n}",
+       [["@semantics\\.amount\\.currencycode\\s*:\\s*'ztravel\\.currency_code'","E311: Missing \"@Semantics.amount.currencyCode : 'ztravel.currency_code'\"."],["abap\\.curr\\s*\\(","E312: Missing 'abap.curr(16,2)'."],["abap\\.cuky\\s*;","E313: Missing 'currency_code : abap.cuky;'."]],
+       []],
+      [109,"SERVICE","Intermediate","DDIC Table","Add Foreign Key Check in Database Table","Add a foreign key on agency_id in ztravel referencing /dmo/agency on client and agency_id using 'with foreign key [0..*,1] /dmo/agency'.","Syntax: agency_id : /dmo/agency_id with foreign key [0..*,1] /dmo/agency where client = ztravel.client and agency_id = ztravel.agency_id;",
+       "define table ztravel {\n  key client    : abap.clnt not null;\n  key travel_id : /dmo/travel_id not null;\n  // Add agency_id with foreign key\n}",
+       "define table ztravel {\n  key client    : abap.clnt not null;\n  key travel_id : /dmo/travel_id not null;\n  @AbapCatalog.foreignKey.screenCheck : false\n  agency_id     : /dmo/agency_id\n    with foreign key [0..*,1] /dmo/agency\n      where client = ztravel.client\n        and agency_id = ztravel.agency_id;\n}",
+       [["with\\s+foreign\\s+key\\s*\\[\\s*0\\s*\\.\\.\\s*\\*\\s*,\\s*1\\s*\\]\\s*/dmo/agency","E314: Missing 'with foreign key [0..*,1] /dmo/agency'."],["where\\s+client\\s*=\\s*ztravel\\.client","E315: Missing 'where client = ztravel.client'."]],
+       []],
+      [110,"SERVICE","Intermediate","DDIC Table","Add Admin & ETag Audit Fields to Database Table","Add RAP standard audit fields created_by : abp_creation_user, created_at : abp_creation_tstmpl, last_changed_by : abp_lastchange_user, and last_changed_at : abp_lastchange_tstmpl to ztravel.","Use built-in RAP data elements abp_creation_user, abp_creation_tstmpl, abp_lastchange_user, abp_lastchange_tstmpl.",
+       "define table ztravel {\n  key client    : abap.clnt not null;\n  key travel_id : /dmo/travel_id not null;\n  // Add audit & ETag fields\n}",
+       "define table ztravel {\n  key client      : abap.clnt not null;\n  key travel_id   : /dmo/travel_id not null;\n  created_by      : abp_creation_user;\n  created_at      : abp_creation_tstmpl;\n  last_changed_by : abp_lastchange_user;\n  last_changed_at : abp_lastchange_tstmpl;\n}",
+       [["abp_creation_user\\s*;","E316: Missing 'created_by : abp_creation_user;'."],["abp_creation_tstmpl\\s*;","E317: Missing 'created_at : abp_creation_tstmpl;'."],["abp_lastchange_user\\s*;","E318: Missing 'last_changed_by : abp_lastchange_user;'."],["abp_lastchange_tstmpl\\s*;","E319: Missing 'last_changed_at : abp_lastchange_tstmpl;'."]],
+       []]
     ];
 
     const QUESTIONS = RAW_QUESTIONS.map(q => ({
@@ -917,7 +937,7 @@
       { key: 'UNMANAGED', label: '8. Unmanaged & Drafts',            range: 'Q71–80' },
       { key: 'AUTH',      label: '9. DCL, Auth & Events',            range: 'Q81–90' },
       { key: 'CLEANCORE', label: '10. Clean Core, AMDP & ACDOCA/U',  range: 'Q91–100' },
-      { key: 'SERVICE',   label: '11. Service, Precheck & Tests',    range: 'Q101–106' }
+      { key: 'SERVICE',   label: '11. Service, DDIC Table & Tests', range: 'Q101–110' }
     ];
     let selectedCat = 'CDS';
     let sidebarOpen = true;
@@ -1022,6 +1042,7 @@
       if (q.lang === 'RAP SRVD') return 'ZUI_Travel_O4.srvd';
       if (q.lang === 'DCL') return 'ZI_Travel.dcls';
       if (q.lang === 'ABAP AMDP') return 'ZCL_Travel_AMDP.abap';
+      if (q.lang === 'DDIC Table') return 'ztravel.tabl';
       if (q.lang === 'ABAP Unit') return 'ZTC_Travel_EML.abap';
       return 'ZCL_RAP_Challenge_' + q.id + '.abap';
     }
