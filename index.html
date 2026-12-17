@@ -1037,7 +1037,10 @@
 
     function selectCategory(catKey) {
       selectedCat = catKey;
-      const firstQ = QUESTIONS.find(q => q.cat === catKey);
+      const catQs = QUESTIONS
+        .filter(q => q.cat === catKey)
+        .sort((a, b) => a.title.localeCompare(b.title));
+      const firstQ = catQs[0];
       if (firstQ && QUESTIONS.find(q => q.id === activeId)?.cat !== catKey) {
         selectQuestion(firstQ.id);
       } else {
@@ -1098,11 +1101,10 @@
         catGrid.appendChild(card);
       });
 
-      // Determine Question items to show in Left Bar (sorted Beginner -> Intermediate -> Advanced, then ID)
-      const diffRank = { Beginner: 1, Intermediate: 2, Advanced: 3 };
+      // Determine Question items to show in Left Bar (sorted alphabetically A -> Z)
       const tiles = filteredAll
         .filter(q => q.cat === selectedCat)
-        .sort((a, b) => (diffRank[a.diff] - diffRank[b.diff]) || (a.id - b.id));
+        .sort((a, b) => a.title.localeCompare(b.title));
       const activeCatObj = CATEGORIES.find(c => c.key === selectedCat);
       if (heading) {
         const headingText = activeCatObj ? activeCatObj.label + ' (' + activeCatObj.range + ')' : '';
@@ -1189,8 +1191,21 @@
       renderList();
     }
 
-    function prevQuestion() { if (activeId > 1) selectQuestion(activeId - 1); }
-    function nextQuestion() { if (activeId < QUESTIONS.length) selectQuestion(activeId + 1); }
+    const ORDERED_IDS = CATEGORIES.flatMap(cat =>
+      QUESTIONS
+        .filter(q => q.cat === cat.key)
+        .sort((a, b) => a.title.localeCompare(b.title))
+        .map(q => q.id)
+    );
+
+    function prevQuestion() {
+      const idx = ORDERED_IDS.indexOf(activeId);
+      if (idx > 0) selectQuestion(ORDERED_IDS[idx - 1]);
+    }
+    function nextQuestion() {
+      const idx = ORDERED_IDS.indexOf(activeId);
+      if (idx >= 0 && idx < ORDERED_IDS.length - 1) selectQuestion(ORDERED_IDS[idx + 1]);
+    }
     function toggleHint() { document.getElementById('q-hint-box').classList.toggle('hidden'); }
     function loadTemplate() { document.getElementById('code-editor').value = QUESTIONS.find(x => x.id === activeId).tpl; syncLineNumbers(); }
     function loadSolution() { document.getElementById('code-editor').value = QUESTIONS.find(x => x.id === activeId).sol; syncLineNumbers(); }
@@ -1611,7 +1626,7 @@
     initSidebarResizer();
     saveProgress();
     renderSandbox();
-    selectQuestion(1);
+    selectQuestion(ORDERED_IDS[0] || 1);
   </script>
 </body>
 </html>
