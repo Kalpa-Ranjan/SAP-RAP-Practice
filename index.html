@@ -774,22 +774,22 @@
        "@EndUserText.label: 'Travel Service'\ndefine service ZUI_Travel_O4 {\n  expose ZC_Travel  as Travel;\n  expose ZC_Booking as Booking;\n}",
        [["define\\s+service\\s+zui_travel_o4","E291: Missing 'define service ZUI_Travel_O4'."],["expose\\s+zc_travel\\s+as\\s+travel\\s*;","E292: Missing 'expose ZC_Travel as Travel;'."],["expose\\s+zc_booking\\s+as\\s+booking\\s*;","E293: Missing 'expose ZC_Booking as Booking;'."]],
        []],
-      [102,"SERVICE","Beginner","CDS DDLX","Create a Metadata Extension (.ddlx)","Create a Metadata Extension for ZC_Travel (@Metadata.layer: #CUSTOMER) placing TravelId at @UI.lineItem: [{ position: 10 }].","Use '@Metadata.layer: #CUSTOMER' and 'annotate entity ZC_Travel with { ... }'.",
+      [102,"CDS","Beginner","CDS DDLX","Create a Metadata Extension (.ddlx)","Create a Metadata Extension for ZC_Travel (@Metadata.layer: #CUSTOMER) placing TravelId at @UI.lineItem: [{ position: 10 }].","Use '@Metadata.layer: #CUSTOMER' and 'annotate entity ZC_Travel with { ... }'.",
        "@Metadata.layer: #CUSTOMER\n// Annotate ZC_Travel\n",
        "@Metadata.layer: #CUSTOMER\nannotate entity ZC_Travel with\n{\n  @UI.lineItem: [{ position: 10 }]\n  TravelId;\n}",
        [["@metadata\\.layer\\s*:\\s*#customer","E294: Missing '@Metadata.layer: #CUSTOMER'."],["annotate\\s+entity\\s+zc_travel\\s+with","E295: Missing 'annotate entity ZC_Travel with'."],["@ui\\.lineitem","E296: Missing '@UI.lineItem' annotation."]],
        []],
-      [103,"SERVICE","Intermediate","RAP BDEF","Enable Precheck on Update and Action","Enable '( precheck )' on update and action acceptTravel in ZI_Travel BDEF to reject bad inputs during the Interaction Phase.","Syntax: update ( precheck ); action ( precheck ) acceptTravel result [1] $self;",
+      [103,"BDEF","Intermediate","RAP BDEF","Enable Precheck on Update and Action","Enable '( precheck )' on update and action acceptTravel in ZI_Travel BDEF to reject bad inputs during the Interaction Phase.","Syntax: update ( precheck ); action ( precheck ) acceptTravel result [1] $self;",
        "define behavior for ZI_Travel alias Travel persistent table ztravel {\n  // Add precheck on update and acceptTravel\n}",
        "define behavior for ZI_Travel alias Travel persistent table ztravel {\n  update ( precheck );\n  action ( precheck ) acceptTravel result [1] $self;\n}",
        [["update\\s*\\(\\s*precheck\\s*\\)\\s*;","E297: Missing 'update ( precheck );'."],["action\\s*\\(\\s*precheck\\s*\\)\\s*accepttravel","E298: Missing 'action ( precheck ) acceptTravel'."]],
        []],
-      [104,"SERVICE","Intermediate","RAP BDEF","Enable Projection Augmentation (augment)","Enable 'use create ( augment );' in projection BDEF ZC_Travel so projection handlers can enrich incoming fields.","Syntax: use create ( augment );",
+      [104,"BDEF","Intermediate","RAP BDEF","Enable Projection Augmentation (augment)","Enable 'use create ( augment );' in projection BDEF ZC_Travel so projection handlers can enrich incoming fields.","Syntax: use create ( augment );",
        "projection;\ndefine behavior for ZC_Travel alias Travel {\n  // Enable augment on create\n}",
        "projection;\ndefine behavior for ZC_Travel alias Travel {\n  use create ( augment );\n}",
        [["use\\s+create\\s*\\(\\s*augment\\s*\\)\\s*;","E299: Missing 'use create ( augment );'."]],
        []],
-      [105,"SERVICE","Intermediate","CDS DDL","Enable Large Object Attachment Stream","Annotate Attachment in ZI_Travel with @Semantics.largeObject referencing MimeType, FileName, and acceptableMimeTypes: [ 'application/pdf' ].","Use @Semantics.largeObject: { mimeType: 'MimeType', fileName: 'FileName', acceptableMimeTypes: [ 'application/pdf' ] }.",
+      [105,"CDS","Intermediate","CDS DDL","Enable Large Object Attachment Stream","Annotate Attachment in ZI_Travel with @Semantics.largeObject referencing MimeType, FileName, and acceptableMimeTypes: [ 'application/pdf' ].","Use @Semantics.largeObject: { mimeType: 'MimeType', fileName: 'FileName', acceptableMimeTypes: [ 'application/pdf' ] }.",
        "define root view entity ZI_Travel as select from ztravel {\n  key travel_id as TravelId,\n  // Add @Semantics.largeObject\n  attachment as Attachment,\n  mime_type  as MimeType,\n  file_name  as FileName\n}",
        "define root view entity ZI_Travel as select from ztravel {\n  key travel_id as TravelId,\n  @Semantics.largeObject: {\n    mimeType: 'MimeType',\n    fileName: 'FileName',\n    acceptableMimeTypes: [ 'application/pdf' ]\n  }\n  attachment as Attachment,\n  mime_type  as MimeType,\n  file_name  as FileName\n}",
        [["@semantics\\.largeobject","E300: Missing '@Semantics.largeObject' annotation."],["mimetype\\s*:\\s*'mimetype'","E302: Specify mimeType: 'MimeType'."],["filename\\s*:\\s*'filename'","E303: Specify fileName: 'FileName'."]],
@@ -799,37 +799,37 @@
        "METHOD class_setup.\n  go_env = cl_cds_test_environment=>create( i_for_entity = 'ZI_TRAVEL' ).\n  go_env->insert_test_data( i_data = lt_mock_travel ).\nENDMETHOD.",
        [["cl_cds_test_environment=>create","E304: Missing 'cl_cds_test_environment=>create(...)'."],["->insert_test_data","E305: Populate mock data using 'go_env->insert_test_data(...)'."]],
        [["commit\\s+entities","E306: class_setup only prepares test doubles; run COMMIT ENTITIES inside test methods."]]],
-      [107,"SERVICE","Beginner","DDIC Table","Define a Transparent Database Table (ztravel)","Define transparent table ztravel with @AbapCatalog.tableCategory : #TRANSPARENT, @AbapCatalog.deliveryClass : #A, key client : abap.clnt not null;, and key travel_id : /dmo/travel_id not null;.","Use 'define table ztravel { key client : abap.clnt not null; key travel_id : /dmo/travel_id not null; ... }'.",
+      [107,"DDIC","Beginner","DDIC Table","Define a Transparent Database Table (ztravel)","Define transparent table ztravel with @AbapCatalog.tableCategory : #TRANSPARENT, @AbapCatalog.deliveryClass : #A, key client : abap.clnt not null;, and key travel_id : /dmo/travel_id not null;.","Use 'define table ztravel { key client : abap.clnt not null; key travel_id : /dmo/travel_id not null; ... }'.",
        "@AbapCatalog.tableCategory : #TRANSPARENT\n@AbapCatalog.deliveryClass : #A\n// Define table ztravel\n",
        "@EndUserText.label : 'Travel Database Table'\n@AbapCatalog.tableCategory : #TRANSPARENT\n@AbapCatalog.deliveryClass : #A\ndefine table ztravel {\n  key client    : abap.clnt not null;\n  key travel_id : /dmo/travel_id not null;\n  agency_id     : /dmo/agency_id;\n}",
        [["@abapcatalog\\.tablecategory\\s*:\\s*#transparent","E307: Missing '@AbapCatalog.tableCategory : #TRANSPARENT'."],["define\\s+table\\s+ztravel","E308: Missing 'define table ztravel'."],["key\\s+client\\s*:\\s*abap\\.clnt\\s+not\\s+null\\s*;","E309: Client key must be 'key client : abap.clnt not null;'."],["key\\s+travel_id\\s*:\\s*/dmo/travel_id\\s+not\\s+null\\s*;","E310: Missing 'key travel_id : /dmo/travel_id not null;'."]],
        []],
-      [108,"SERVICE","Beginner","DDIC Table","Add Currency Amount Field in Database Table","In define table ztravel, add total_price : abap.curr(16,2); linked with @Semantics.amount.currencyCode : 'ztravel.currency_code' and currency_code : abap.cuky;.","Syntax: @Semantics.amount.currencyCode : 'ztravel.currency_code'",
+      [108,"DDIC","Beginner","DDIC Table","Add Currency Amount Field in Database Table","In define table ztravel, add total_price : abap.curr(16,2); linked with @Semantics.amount.currencyCode : 'ztravel.currency_code' and currency_code : abap.cuky;.","Syntax: @Semantics.amount.currencyCode : 'ztravel.currency_code'",
        "define table ztravel {\n  key client    : abap.clnt not null;\n  key travel_id : /dmo/travel_id not null;\n  // Add total_price & currency_code\n}",
        "define table ztravel {\n  key client    : abap.clnt not null;\n  key travel_id : /dmo/travel_id not null;\n  @Semantics.amount.currencyCode : 'ztravel.currency_code'\n  total_price   : abap.curr(16,2);\n  currency_code : abap.cuky;\n}",
        [["@semantics\\.amount\\.currencycode\\s*:\\s*'ztravel\\.currency_code'","E311: Missing \"@Semantics.amount.currencyCode : 'ztravel.currency_code'\"."],["abap\\.curr\\s*\\(","E312: Missing 'abap.curr(16,2)'."],["abap\\.cuky\\s*;","E313: Missing 'currency_code : abap.cuky;'."]],
        []],
-      [109,"SERVICE","Intermediate","DDIC Table","Add Foreign Key Check in Database Table","Add a foreign key on agency_id in ztravel referencing /dmo/agency on client and agency_id using 'with foreign key [0..*,1] /dmo/agency'.","Syntax: agency_id : /dmo/agency_id with foreign key [0..*,1] /dmo/agency where client = ztravel.client and agency_id = ztravel.agency_id;",
+      [109,"DDIC","Intermediate","DDIC Table","Add Foreign Key Check in Database Table","Add a foreign key on agency_id in ztravel referencing /dmo/agency on client and agency_id using 'with foreign key [0..*,1] /dmo/agency'.","Syntax: agency_id : /dmo/agency_id with foreign key [0..*,1] /dmo/agency where client = ztravel.client and agency_id = ztravel.agency_id;",
        "define table ztravel {\n  key client    : abap.clnt not null;\n  key travel_id : /dmo/travel_id not null;\n  // Add agency_id with foreign key\n}",
        "define table ztravel {\n  key client    : abap.clnt not null;\n  key travel_id : /dmo/travel_id not null;\n  @AbapCatalog.foreignKey.screenCheck : false\n  agency_id     : /dmo/agency_id\n    with foreign key [0..*,1] /dmo/agency\n      where client = ztravel.client\n        and agency_id = ztravel.agency_id;\n}",
        [["with\\s+foreign\\s+key\\s*\\[\\s*0\\s*\\.\\.\\s*\\*\\s*,\\s*1\\s*\\]\\s*/dmo/agency","E314: Missing 'with foreign key [0..*,1] /dmo/agency'."],["where\\s+client\\s*=\\s*ztravel\\.client","E315: Missing 'where client = ztravel.client'."]],
        []],
-      [110,"SERVICE","Intermediate","DDIC Table","Add Admin & ETag Audit Fields to Database Table","Add RAP standard audit fields created_by : abp_creation_user, created_at : abp_creation_tstmpl, last_changed_by : abp_lastchange_user, and last_changed_at : abp_lastchange_tstmpl to ztravel.","Use built-in RAP data elements abp_creation_user, abp_creation_tstmpl, abp_lastchange_user, abp_lastchange_tstmpl.",
+      [110,"DDIC","Intermediate","DDIC Table","Add Admin & ETag Audit Fields to Database Table","Add RAP standard audit fields created_by : abp_creation_user, created_at : abp_creation_tstmpl, last_changed_by : abp_lastchange_user, and last_changed_at : abp_lastchange_tstmpl to ztravel.","Use built-in RAP data elements abp_creation_user, abp_creation_tstmpl, abp_lastchange_user, abp_lastchange_tstmpl.",
        "define table ztravel {\n  key client    : abap.clnt not null;\n  key travel_id : /dmo/travel_id not null;\n  // Add audit & ETag fields\n}",
        "define table ztravel {\n  key client      : abap.clnt not null;\n  key travel_id   : /dmo/travel_id not null;\n  created_by      : abp_creation_user;\n  created_at      : abp_creation_tstmpl;\n  last_changed_by : abp_lastchange_user;\n  last_changed_at : abp_lastchange_tstmpl;\n}",
        [["abp_creation_user\\s*;","E316: Missing 'created_by : abp_creation_user;'."],["abp_creation_tstmpl\\s*;","E317: Missing 'created_at : abp_creation_tstmpl;'."],["abp_lastchange_user\\s*;","E318: Missing 'last_changed_by : abp_lastchange_user;'."],["abp_lastchange_tstmpl\\s*;","E319: Missing 'last_changed_at : abp_lastchange_tstmpl;'."]],
        []],
-      [111,"SERVICE","Beginner","CDS DDL","Create a Basic Interface View (@VDM #BASIC)","Create Basic Interface View ZI_Agency_Basic on table /dmo/agency annotated with @VDM.viewType: #BASIC exposing agency_id as AgencyId and name as AgencyName.","Basic views select 1:1 from a single DB table with @VDM.viewType: #BASIC.",
+      [111,"DDIC","Beginner","CDS DDL","Create a Basic Interface View (@VDM #BASIC)","Create Basic Interface View ZI_Agency_Basic on table /dmo/agency annotated with @VDM.viewType: #BASIC exposing agency_id as AgencyId and name as AgencyName.","Basic views select 1:1 from a single DB table with @VDM.viewType: #BASIC.",
        "@VDM.viewType: #BASIC\n// Define ZI_Agency_Basic selecting from /dmo/agency\n",
        "@VDM.viewType: #BASIC\n@AccessControl.authorizationCheck: #NOT_REQUIRED\ndefine view entity ZI_Agency_Basic\n  as select from /dmo/agency\n{\n  key agency_id as AgencyId,\n      name      as AgencyName\n}",
        [["@vdm\\.viewtype\\s*:\\s*#basic","E320: Missing '@VDM.viewType: #BASIC'."],["define\\s+view\\s+entity\\s+zi_agency_basic","E321: Missing 'define view entity ZI_Agency_Basic'."],["as\\s+select\\s+from\\s+/dmo/agency","E322: Must select from '/dmo/agency'."]],
        []],
-      [112,"SERVICE","Intermediate","CDS DDL","Create a Composite Interface View (@VDM #COMPOSITE)","Create Composite Interface View ZI_Travel_Composite (@VDM.viewType: #COMPOSITE) joining ZI_Travel with ZI_Agency_Basic via association _Agency to expose AgencyName.","Composite views combine multiple Basic views using joins or associations with @VDM.viewType: #COMPOSITE.",
+      [112,"DDIC","Intermediate","CDS DDL","Create a Composite Interface View (@VDM #COMPOSITE)","Create Composite Interface View ZI_Travel_Composite (@VDM.viewType: #COMPOSITE) joining ZI_Travel with ZI_Agency_Basic via association _Agency to expose AgencyName.","Composite views combine multiple Basic views using joins or associations with @VDM.viewType: #COMPOSITE.",
        "@VDM.viewType: #COMPOSITE\n// Combine ZI_Travel with ZI_Agency_Basic\n",
        "@VDM.viewType: #COMPOSITE\n@AccessControl.authorizationCheck: #CHECK\ndefine view entity ZI_Travel_Composite\n  as select from ZI_Travel\n  association [0..1] to ZI_Agency_Basic as _Agency\n    on $projection.AgencyId = _Agency.AgencyId\n{\n  key TravelId,\n      AgencyId,\n      _Agency.AgencyName as AgencyName,\n      TotalPrice\n}",
        [["@vdm\\.viewtype\\s*:\\s*#composite","E323: Missing '@VDM.viewType: #COMPOSITE'."],["define\\s+view\\s+entity\\s+zi_travel_composite","E324: Missing 'define view entity ZI_Travel_Composite'."],["association\\s*\\[\\s*0\\s*\\.\\.\\s*1\\s*\\]\\s*to\\s+zi_agency_basic\\s+as\\s+_agency","E325: Associate 'ZI_Agency_Basic as _Agency'."]],
        []],
-      [113,"SERVICE","Beginner","CDS DDL","Create a Consumption View (@VDM #CONSUMPTION)","Create Consumption View ZC_Travel_Report (@VDM.viewType: #CONSUMPTION) selecting from ZI_Travel_Composite with @UI.lineItem: [{ position: 10 }] on TravelId.","Consumption views sit on top of Interface views for Fiori UI/reports with @VDM.viewType: #CONSUMPTION.",
+      [113,"DDIC","Beginner","CDS DDL","Create a Consumption View (@VDM #CONSUMPTION)","Create Consumption View ZC_Travel_Report (@VDM.viewType: #CONSUMPTION) selecting from ZI_Travel_Composite with @UI.lineItem: [{ position: 10 }] on TravelId.","Consumption views sit on top of Interface views for Fiori UI/reports with @VDM.viewType: #CONSUMPTION.",
        "@VDM.viewType: #CONSUMPTION\n// Define ZC_Travel_Report selecting from ZI_Travel_Composite\n",
        "@VDM.viewType: #CONSUMPTION\n@AccessControl.authorizationCheck: #CHECK\ndefine view entity ZC_Travel_Report\n  as select from ZI_Travel_Composite\n{\n  @UI.lineItem: [{ position: 10 }]\n  key TravelId,\n      AgencyName,\n      TotalPrice\n}",
        [["@vdm\\.viewtype\\s*:\\s*#consumption","E326: Missing '@VDM.viewType: #CONSUMPTION'."],["define\\s+view\\s+entity\\s+zc_travel_report","E327: Missing 'define view entity ZC_Travel_Report'."],["as\\s+select\\s+from\\s+zi_travel_composite","E328: Must select from 'ZI_Travel_Composite'."],["@ui\\.lineitem","E329: Add '@UI.lineItem' annotation."]],
@@ -996,7 +996,8 @@
     }
 
     const CATEGORIES = [
-      { key: 'CDS',       name: 'CDS Data Model & Associations' },
+      { key: 'DDIC',      name: 'DDIC Tables & VDM' },
+      { key: 'CDS',       name: 'CDS Data Model & UI' },
       { key: 'BDEF',      name: 'Behavior Definition (BDEF)' },
       { key: 'READ',      name: 'EML Read Entities' },
       { key: 'MODIFY',    name: 'EML Create, Update & Delete' },
@@ -1006,13 +1007,18 @@
       { key: 'UNMANAGED', name: 'Unmanaged RAP & Drafts' },
       { key: 'AUTH',      name: 'DCL, Auth & Events' },
       { key: 'CLEANCORE', name: 'Clean Core, AMDP & ACDOCA/U' },
-      { key: 'SERVICE',   name: 'DDIC, VDM, Service & Jobs' }
+      { key: 'SERVICE',   name: 'Service, Unit Tests & Jobs' }
     ];
 
-    const SERVICE_FLOW = [107, 108, 109, 110, 111, 112, 113, 102, 105, 101, 103, 104, 106, 114, 115];
+    const FLOW_ORDER = {
+      DDIC:    [107, 108, 109, 110, 111, 112, 113],
+      CDS:     [1, 2, 3, 4, 5, 6, 7, 8, 9, 102, 105, 10],
+      SERVICE: [101, 106, 114, 115]
+    };
     function sortByRapFlow(qs, catKey) {
-      if (catKey === 'SERVICE') {
-        return [...qs].sort((a, b) => SERVICE_FLOW.indexOf(a.id) - SERVICE_FLOW.indexOf(b.id));
+      const order = FLOW_ORDER[catKey];
+      if (order) {
+        return [...qs].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
       }
       return [...qs].sort((a, b) => a.id - b.id);
     }
@@ -1033,7 +1039,7 @@
         cat.range = 'Q' + start + '–' + end;
       });
     }
-    let selectedCat = 'CDS';
+    let selectedCat = 'DDIC';
     let sidebarOpen = true;
     let sidebarWidth = 360;
 

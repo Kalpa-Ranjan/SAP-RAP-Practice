@@ -2,20 +2,21 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-An **open-source**, interactive **SAP RAP (ABAP RESTful Application Programming Model)** practice workbench featuring **121 hands-on coding challenges** across 11 categories (ordered by SAP RAP architecture & execution flow), a client-side syntax/contract validator, Light & Dark themes, and a simulated RAM Transactional Buffer & Database preview.
+An **open-source**, interactive **SAP RAP (ABAP RESTful Application Programming Model)** practice workbench featuring **121 hands-on coding challenges** across 12 topics (ordered from DDIC tables first through end-to-end SAP RAP flow), a client-side syntax/contract validator, Light & Dark themes, and a simulated RAM Transactional Buffer & Database preview.
 
 ## Topics Covered (121 Challenges — Ordered by SAP RAP Flow)
-1. **CDS Data Model & Associations** (`Q1–10`)
-2. **Behavior Definition (BDEF)** (`Q11–26`)
-3. **EML Read Entities** (`Q27–36`)
-4. **EML Create, Update & Delete** (`Q37–46`)
-5. **Determinations & Validations** (`Q47–56`)
-6. **Actions, Features & Numbering** (`Q57–66`)
-7. **Save Sequence & Commit** (`Q67–76`)
-8. **Unmanaged RAP & Drafts** (`Q77–86`)
-9. **DCL, Auth & Events** (`Q87–96`)
-10. **Clean Core, AMDP & `ACDOCA`/`ACDOCU`** (`Q97–106`)
-11. **DDIC Tables, VDM Layers, Service, Precheck, Attachments, Tests & Jobs** (`Q107–121`)
+1. **DDIC Tables & VDM** (`Q1–7`)
+2. **CDS Data Model & UI** (`Q8–19`)
+3. **Behavior Definition (BDEF)** (`Q20–37`)
+4. **EML Read Entities** (`Q38–47`)
+5. **EML Create, Update & Delete** (`Q48–57`)
+6. **Determinations & Validations** (`Q58–67`)
+7. **Actions, Features & Numbering** (`Q68–77`)
+8. **Save Sequence & Commit** (`Q78–87`)
+9. **Unmanaged RAP & Drafts** (`Q88–97`)
+10. **DCL, Auth & Events** (`Q98–107`)
+11. **Clean Core, AMDP & `ACDOCA`/`ACDOCU`** (`Q108–117`)
+12. **Service, Unit Tests & Jobs** (`Q118–121`)
 
 ## Usage
 Open `index.html` directly in any modern browser (Chrome, Edge, Safari, Firefox) or enable **GitHub Pages** on the `main` branch.
