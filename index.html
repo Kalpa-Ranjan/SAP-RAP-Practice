@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAP RAP 100 Coding Challenges &amp; Simulator</title>
+  <title>SAP RAP 106 Coding Challenges &amp; Simulator</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -46,7 +46,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-[var(--foreground)] truncate">SAP RAP Workbench</h1>
-            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">100 Challenges</span>
+            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">106 Challenges</span>
           </div>
           <p class="hidden sm:block text-xs text-[var(--muted-foreground)] truncate">
             CDS &bull; BDEF &bull; EML &bull; Drafts &bull; DCL &bull; Events &bull; AMDP &bull; Clean Core
@@ -57,7 +57,7 @@
       <!-- Shell Search + Progress + Actions -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <div class="flex items-center gap-2 px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)]">
-          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 100 Solved</span>
+          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 106 Solved</span>
           <div class="hidden sm:block w-16 h-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
             <div id="progress-bar" class="h-full bg-[var(--success)] transition-all duration-300" style="width: 0%"></div>
           </div>
@@ -754,7 +754,39 @@
        "METHOD checkVarianceBeforeSignOff.\n  READ ENTITIES OF zi_finrecon IN LOCAL MODE ENTITY Recon FIELDS ( VarianceAmount ReconStatus ) WITH CORRESPONDING #( keys ) RESULT DATA(lt_r).\n  // Block sign-off if VarianceAmount <> 0\nENDMETHOD.",
        "METHOD checkVarianceBeforeSignOff.\n  READ ENTITIES OF zi_finrecon IN LOCAL MODE ENTITY Recon FIELDS ( VarianceAmount ReconStatus ) WITH CORRESPONDING #( keys ) RESULT DATA(lt_r).\n  LOOP AT lt_r INTO DATA(ls_r) WHERE ReconStatus = 'SIGNED OFF' AND VarianceAmount <> 0.\n    APPEND VALUE #( %tky = ls_r-%tky ) TO failed-recon.\n    APPEND VALUE #( %tky = ls_r-%tky %msg = new_message_with_text( severity = if_abap_behv_message=>severity-error text = 'Cannot sign off with variance' ) ) TO reported-recon.\n  ENDLOOP.\nENDMETHOD.",
        [["failed-recon","E289: Block save by appending %tky to 'failed-recon'."],["reported-recon","E290: Return error message in 'reported-recon'."]],
-       [["commit\\s+entities","E301: Illegal COMMIT ENTITIES inside validation."]]]
+       [["commit\\s+entities","E301: Illegal COMMIT ENTITIES inside validation."]]],
+
+      // === 11. Service, Precheck, Attachments & Tests (101-106) ===
+      [101,"SERVICE","Beginner","RAP SRVD","Define a Service Definition (.srvd)","Expose projection views ZC_Travel as Travel and ZC_Booking as Booking inside service definition ZUI_Travel_O4.","Syntax: define service ZUI_Travel_O4 { expose ZC_Travel as Travel; ... }",
+       "// Define Service Definition\n",
+       "@EndUserText.label: 'Travel Service'\ndefine service ZUI_Travel_O4 {\n  expose ZC_Travel  as Travel;\n  expose ZC_Booking as Booking;\n}",
+       [["define\\s+service\\s+zui_travel_o4","E291: Missing 'define service ZUI_Travel_O4'."],["expose\\s+zc_travel\\s+as\\s+travel\\s*;","E292: Missing 'expose ZC_Travel as Travel;'."],["expose\\s+zc_booking\\s+as\\s+booking\\s*;","E293: Missing 'expose ZC_Booking as Booking;'."]],
+       []],
+      [102,"SERVICE","Beginner","CDS DDLX","Create a Metadata Extension (.ddlx)","Create a Metadata Extension for ZC_Travel (@Metadata.layer: #CUSTOMER) placing TravelId at @UI.lineItem: [{ position: 10 }].","Use '@Metadata.layer: #CUSTOMER' and 'annotate entity ZC_Travel with { ... }'.",
+       "@Metadata.layer: #CUSTOMER\n// Annotate ZC_Travel\n",
+       "@Metadata.layer: #CUSTOMER\nannotate entity ZC_Travel with\n{\n  @UI.lineItem: [{ position: 10 }]\n  TravelId;\n}",
+       [["@metadata\\.layer\\s*:\\s*#customer","E294: Missing '@Metadata.layer: #CUSTOMER'."],["annotate\\s+entity\\s+zc_travel\\s+with","E295: Missing 'annotate entity ZC_Travel with'."],["@ui\\.lineitem","E296: Missing '@UI.lineItem' annotation."]],
+       []],
+      [103,"SERVICE","Intermediate","RAP BDEF","Enable Precheck on Update and Action","Enable '( precheck )' on update and action acceptTravel in ZI_Travel BDEF to reject bad inputs during the Interaction Phase.","Syntax: update ( precheck ); action ( precheck ) acceptTravel result [1] $self;",
+       "define behavior for ZI_Travel alias Travel persistent table ztravel {\n  // Add precheck on update and acceptTravel\n}",
+       "define behavior for ZI_Travel alias Travel persistent table ztravel {\n  update ( precheck );\n  action ( precheck ) acceptTravel result [1] $self;\n}",
+       [["update\\s*\\(\\s*precheck\\s*\\)\\s*;","E297: Missing 'update ( precheck );'."],["action\\s*\\(\\s*precheck\\s*\\)\\s*accepttravel","E298: Missing 'action ( precheck ) acceptTravel'."]],
+       []],
+      [104,"SERVICE","Intermediate","RAP BDEF","Enable Projection Augmentation (augment)","Enable 'use create ( augment );' in projection BDEF ZC_Travel so projection handlers can enrich incoming fields.","Syntax: use create ( augment );",
+       "projection;\ndefine behavior for ZC_Travel alias Travel {\n  // Enable augment on create\n}",
+       "projection;\ndefine behavior for ZC_Travel alias Travel {\n  use create ( augment );\n}",
+       [["use\\s+create\\s*\\(\\s*augment\\s*\\)\\s*;","E299: Missing 'use create ( augment );'."]],
+       []],
+      [105,"SERVICE","Intermediate","CDS DDL","Enable Large Object Attachment Stream","Annotate Attachment in ZI_Travel with @Semantics.largeObject referencing MimeType, FileName, and acceptableMimeTypes: [ 'application/pdf' ].","Use @Semantics.largeObject: { mimeType: 'MimeType', fileName: 'FileName', acceptableMimeTypes: [ 'application/pdf' ] }.",
+       "define root view entity ZI_Travel as select from ztravel {\n  key travel_id as TravelId,\n  // Add @Semantics.largeObject\n  attachment as Attachment,\n  mime_type  as MimeType,\n  file_name  as FileName\n}",
+       "define root view entity ZI_Travel as select from ztravel {\n  key travel_id as TravelId,\n  @Semantics.largeObject: {\n    mimeType: 'MimeType',\n    fileName: 'FileName',\n    acceptableMimeTypes: [ 'application/pdf' ]\n  }\n  attachment as Attachment,\n  mime_type  as MimeType,\n  file_name  as FileName\n}",
+       [["@semantics\\.largeobject","E300: Missing '@Semantics.largeObject' annotation."],["mimetype\\s*:\\s*'mimetype'","E302: Specify mimeType: 'MimeType'."],["filename\\s*:\\s*'filename'","E303: Specify fileName: 'FileName'."]],
+       []],
+      [106,"SERVICE","Advanced","ABAP Unit","Write ABAP Unit Test with CDS Test Double","Inside METHOD class_setup, create a CDS test double for ZI_TRAVEL via cl_cds_test_environment=>create and call go_env->insert_test_data.","Use cl_cds_test_environment=>create( i_for_entity = 'ZI_TRAVEL' ) and go_env->insert_test_data( ... ).",
+       "METHOD class_setup.\n  \" Create CDS test double and insert mock rows\nENDMETHOD.",
+       "METHOD class_setup.\n  go_env = cl_cds_test_environment=>create( i_for_entity = 'ZI_TRAVEL' ).\n  go_env->insert_test_data( i_data = lt_mock_travel ).\nENDMETHOD.",
+       [["cl_cds_test_environment=>create","E304: Missing 'cl_cds_test_environment=>create(...)'."],["->insert_test_data","E305: Populate mock data using 'go_env->insert_test_data(...)'."]],
+       [["commit\\s+entities","E306: class_setup only prepares test doubles; run COMMIT ENTITIES inside test methods."]]]
     ];
 
     const QUESTIONS = RAW_QUESTIONS.map(q => ({
@@ -853,8 +885,9 @@
     function saveProgress() {
       safeSaveSolved(solvedSet);
       const count = solvedSet.size;
-      document.getElementById('progress-label').textContent = count + ' / 100 Solved';
-      document.getElementById('progress-bar').style.width = count + '%';
+      const total = QUESTIONS.length;
+      document.getElementById('progress-label').textContent = count + ' / ' + total + ' Solved';
+      document.getElementById('progress-bar').style.width = Math.round((count / total) * 100) + '%';
     }
 
     function resetProgress() {
@@ -883,7 +916,8 @@
       { key: 'ACTION',    label: '7. Actions, Features & Numbering', range: 'Q61–70' },
       { key: 'UNMANAGED', label: '8. Unmanaged & Drafts',            range: 'Q71–80' },
       { key: 'AUTH',      label: '9. DCL, Auth & Events',            range: 'Q81–90' },
-      { key: 'CLEANCORE', label: '10. Clean Core, AMDP & ACDOCA/U',  range: 'Q91–100' }
+      { key: 'CLEANCORE', label: '10. Clean Core, AMDP & ACDOCA/U',  range: 'Q91–100' },
+      { key: 'SERVICE',   label: '11. Service, Precheck & Tests',    range: 'Q101–106' }
     ];
     let selectedCat = 'CDS';
     let sidebarOpen = true;
@@ -983,9 +1017,12 @@
 
     function getFilename(q) {
       if (q.lang === 'CDS DDL') return 'ZI_Travel.ddls';
+      if (q.lang === 'CDS DDLX') return 'ZC_Travel.ddlx';
       if (q.lang === 'RAP BDEF') return 'ZI_Travel.bdef';
+      if (q.lang === 'RAP SRVD') return 'ZUI_Travel_O4.srvd';
       if (q.lang === 'DCL') return 'ZI_Travel.dcls';
       if (q.lang === 'ABAP AMDP') return 'ZCL_Travel_AMDP.abap';
+      if (q.lang === 'ABAP Unit') return 'ZTC_Travel_EML.abap';
       return 'ZCL_RAP_Challenge_' + q.id + '.abap';
     }
 
@@ -993,7 +1030,7 @@
       activeId = id;
       const q = QUESTIONS.find(x => x.id === id);
       selectedCat = q.cat;
-      document.getElementById('q-num').textContent = '#' + q.id + ' / 100';
+      document.getElementById('q-num').textContent = '#' + q.id + ' / ' + QUESTIONS.length;
       document.getElementById('q-cat').textContent = q.cat;
       document.getElementById('q-lang').textContent = q.lang;
       const diffEl = document.getElementById('q-diff');

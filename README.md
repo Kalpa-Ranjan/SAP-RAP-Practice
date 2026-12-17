@@ -1,10 +1,10 @@
-# SAP RAP Practice Workbench (100 Coding Challenges & Simulator)
+# SAP RAP Practice Workbench (106 Coding Challenges & Simulator)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-An **open-source**, interactive **SAP RAP (ABAP RESTful Application Programming Model)** practice workbench featuring **100 hands-on coding challenges** across 10 categories, a client-side syntax/contract validator, Default & Dark themes, and a simulated RAM Transactional Buffer & Database preview.
+An **open-source**, interactive **SAP RAP (ABAP RESTful Application Programming Model)** practice workbench featuring **106 hands-on coding challenges** across 11 categories, a client-side syntax/contract validator, Light & Dark themes, and a simulated RAM Transactional Buffer & Database preview.
 
-## Topics Covered (100 Challenges)
+## Topics Covered (106 Challenges)
 1. **CDS & Associations** (`Q1–10`)
 2. **Behavior Definition (BDEF)** (`Q11–20`)
 3. **EML Read Entities** (`Q21–30`)
@@ -15,6 +15,7 @@ An **open-source**, interactive **SAP RAP (ABAP RESTful Application Programming 
 8. **Unmanaged RAP & Drafts** (`Q71–80`)
 9. **DCL Access Control, Authorizations & Events** (`Q81–90`)
 10. **Clean Core (`C0`/`C1`/`C2`), AMDP & `ACDOCA`/`ACDOCU`** (`Q91–100`)
+11. **Service Definitions, Metadata Extensions, Precheck, Augment, Attachments & ABAP Unit** (`Q101–106`)
 
 ## Usage
 Open `index.html` directly in any modern browser (Chrome, Edge, Safari, Firefox) or enable **GitHub Pages** on the `main` branch.
