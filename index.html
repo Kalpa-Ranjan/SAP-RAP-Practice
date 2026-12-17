@@ -213,6 +213,9 @@
       </main>
     </div>
 
+    <!-- Instant Hover Tooltip for Left Bar Items -->
+    <div id="hover-tooltip" role="tooltip" class="hidden fixed z-50 pointer-events-none max-w-xs px-2.5 py-1.5 rounded-lg border border-[var(--primary)] bg-[var(--card)] text-[var(--foreground)] shadow-lg text-xs leading-snug"></div>
+
     <!-- Footer: Open Source License, Copyright, Legal Disclaimer & Buy Me a Coffee -->
     <footer class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-xs text-[var(--muted-foreground)]">
       <div class="space-y-1.5 max-w-3xl">
@@ -1042,7 +1045,26 @@
       }
     }
 
+    function showTip(el, text) {
+      const tip = document.getElementById('hover-tooltip');
+      if (!tip || !el || typeof el.getBoundingClientRect !== 'function') return;
+      const r = el.getBoundingClientRect();
+      tip.textContent = text;
+      tip.classList.remove('hidden');
+      const vw = window.innerWidth || 1200;
+      const left = Math.min(vw - 270, Math.max(8, r.right + 8));
+      const top = Math.max(8, Math.min((window.innerHeight || 800) - 48, r.top));
+      tip.style.left = left + 'px';
+      tip.style.top = top + 'px';
+    }
+
+    function hideTip() {
+      const tip = document.getElementById('hover-tooltip');
+      if (tip) tip.classList.add('hidden');
+    }
+
     function renderList() {
+      hideTip();
       const catGrid = document.getElementById('category-grid');
       const list = document.getElementById('question-list');
       const heading = document.getElementById('active-cat-heading');
@@ -1055,9 +1077,13 @@
         const totalInCat = QUESTIONS.filter(q => q.cat === cat.key).length;
         const solvedInCat = QUESTIONS.filter(q => q.cat === cat.key && solvedSet.has(q.id)).length;
         const isSel = selectedCat === cat.key;
+        const fullCatTip = cat.label + ' (' + cat.range + ') — ' + solvedInCat + '/' + totalInCat + ' solved';
 
         const card = document.createElement('button');
         card.type = 'button';
+        card.title = fullCatTip;
+        card.onmouseenter = () => showTip(card, fullCatTip);
+        card.onmouseleave = hideTip;
         card.onclick = () => selectCategory(cat.key);
         card.className = 'text-left px-2 py-1.5 rounded-lg border transition-all cursor-pointer flex items-center justify-between gap-1 text-xs ' +
           (isSel
@@ -1076,11 +1102,14 @@
       const tiles = filteredAll.filter(q => q.cat === selectedCat);
       const activeCatObj = CATEGORIES.find(c => c.key === selectedCat);
       if (heading) {
-        heading.textContent = activeCatObj ? activeCatObj.label + ' (' + activeCatObj.range + ')' : '';
+        const headingText = activeCatObj ? activeCatObj.label + ' (' + activeCatObj.range + ')' : '';
+        heading.textContent = headingText;
+        heading.title = headingText;
       }
       if (vc) vc.textContent = tiles.length + ' shown';
 
       list.className = 'max-h-[380px] overflow-y-auto pr-1 space-y-1.5';
+      list.onscroll = hideTip;
 
       list.innerHTML = '';
       if (!tiles.length) {
@@ -1092,8 +1121,12 @@
       tiles.forEach(q => {
         const isSel = q.id === activeId;
         const isDone = solvedSet.has(q.id);
+        const fullQTip = '#' + q.id + ' ' + q.title + ' [' + q.diff + ' • ' + q.lang + ']' + (isDone ? ' ✓ Solved' : '');
         const tile = document.createElement('button');
         tile.type = 'button';
+        tile.title = fullQTip;
+        tile.onmouseenter = () => showTip(tile, fullQTip);
+        tile.onmouseleave = hideTip;
         tile.onclick = () => selectQuestion(q.id);
         tile.className = 'w-full text-left px-2.5 py-2 rounded-lg border text-xs transition-all cursor-pointer flex items-center justify-between gap-2 ' +
           (isSel
