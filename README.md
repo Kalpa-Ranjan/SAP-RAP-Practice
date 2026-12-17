@@ -4,18 +4,18 @@
 
 An **open-source**, interactive **SAP RAP (ABAP RESTful Application Programming Model)** practice workbench featuring **115 hands-on coding challenges** across 11 categories, a client-side syntax/contract validator, Light & Dark themes, and a simulated RAM Transactional Buffer & Database preview.
 
-## Topics Covered (115 Challenges)
-1. **CDS & Associations** (`Q1–10`)
+## Topics Covered (115 Challenges — Ordered by SAP RAP Flow)
+1. **CDS Data Model & Associations** (`Q1–10`)
 2. **Behavior Definition (BDEF)** (`Q11–20`)
 3. **EML Read Entities** (`Q21–30`)
-4. **EML Create / Update / Delete** (`Q31–40`)
-5. **Save Sequence & Commit** (`Q41–50`)
-6. **Determinations & Validations** (`Q51–60`)
-7. **Actions, Features & Numbering** (`Q61–70`)
+4. **EML Create, Update & Delete** (`Q31–40`)
+5. **Determinations & Validations** (`Q41–50`)
+6. **Actions, Features & Numbering** (`Q51–60`)
+7. **Save Sequence & Commit** (`Q61–70`)
 8. **Unmanaged RAP & Drafts** (`Q71–80`)
-9. **DCL Access Control, Authorizations & Events** (`Q81–90`)
-10. **Clean Core (`C0`/`C1`/`C2`), AMDP & `ACDOCA`/`ACDOCU`** (`Q91–100`)
-11. **Service Definitions, Metadata Extensions, Precheck, Augment, Attachments, ABAP Unit, DDIC Tables, VDM Layers & Application Jobs (`IF_APJ_RT_RUN`)** (`Q101–115`)
+9. **DCL, Auth & Events** (`Q81–90`)
+10. **Clean Core, AMDP & `ACDOCA`/`ACDOCU`** (`Q91–100`)
+11. **DDIC Tables, VDM Layers, Service, Precheck, Attachments, Tests & Jobs** (`Q101–115`)
 
 ## Usage
 Open `index.html` directly in any modern browser (Chrome, Edge, Safari, Firefox) or enable **GitHub Pages** on the `main` branch.

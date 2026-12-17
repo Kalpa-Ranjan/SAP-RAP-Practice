@@ -964,18 +964,26 @@
     }
 
     const CATEGORIES = [
-      { key: 'ACTION',    name: 'Actions, Features & Numbering' },
-      { key: 'BDEF',      name: 'Behavior Definition' },
-      { key: 'CDS',       name: 'CDS & Associations' },
-      { key: 'CLEANCORE', name: 'Clean Core, AMDP & ACDOCA/U' },
-      { key: 'AUTH',      name: 'DCL, Auth & Events' },
-      { key: 'LOGIC',     name: 'Determinations & Validations' },
-      { key: 'MODIFY',    name: 'EML Create/Update/Delete' },
+      { key: 'CDS',       name: 'CDS Data Model & Associations' },
+      { key: 'BDEF',      name: 'Behavior Definition (BDEF)' },
       { key: 'READ',      name: 'EML Read Entities' },
+      { key: 'MODIFY',    name: 'EML Create, Update & Delete' },
+      { key: 'LOGIC',     name: 'Determinations & Validations' },
+      { key: 'ACTION',    name: 'Actions, Features & Numbering' },
       { key: 'COMMIT',    name: 'Save Sequence & Commit' },
-      { key: 'SERVICE',   name: 'Service, DDIC, VDM & Jobs' },
-      { key: 'UNMANAGED', name: 'Unmanaged & Drafts' }
-    ].sort((a, b) => a.name.localeCompare(b.name));
+      { key: 'UNMANAGED', name: 'Unmanaged RAP & Drafts' },
+      { key: 'AUTH',      name: 'DCL, Auth & Events' },
+      { key: 'CLEANCORE', name: 'Clean Core, AMDP & ACDOCA/U' },
+      { key: 'SERVICE',   name: 'DDIC, VDM, Service & Jobs' }
+    ];
+
+    const SERVICE_FLOW = [107, 108, 109, 110, 111, 112, 113, 102, 105, 101, 103, 104, 106, 114, 115];
+    function sortByRapFlow(qs, catKey) {
+      if (catKey === 'SERVICE') {
+        return [...qs].sort((a, b) => SERVICE_FLOW.indexOf(a.id) - SERVICE_FLOW.indexOf(b.id));
+      }
+      return [...qs].sort((a, b) => a.id - b.id);
+    }
 
     const DISP_NUM = {};
     const ORDERED_IDS = [];
@@ -983,10 +991,8 @@
       let seq = 1;
       CATEGORIES.forEach((cat, idx) => {
         const start = seq;
-        const sortedQs = QUESTIONS
-          .filter(q => q.cat === cat.key)
-          .sort((a, b) => a.title.localeCompare(b.title));
-        sortedQs.forEach(q => {
+        const flowQs = sortByRapFlow(QUESTIONS.filter(q => q.cat === cat.key), cat.key);
+        flowQs.forEach(q => {
           DISP_NUM[q.id] = seq++;
           ORDERED_IDS.push(q.id);
         });
@@ -1056,9 +1062,7 @@
 
     function selectCategory(catKey) {
       selectedCat = catKey;
-      const catQs = QUESTIONS
-        .filter(q => q.cat === catKey)
-        .sort((a, b) => a.title.localeCompare(b.title));
+      const catQs = sortByRapFlow(QUESTIONS.filter(q => q.cat === catKey), catKey);
       const firstQ = catQs[0];
       if (firstQ && QUESTIONS.find(q => q.id === activeId)?.cat !== catKey) {
         selectQuestion(firstQ.id);
@@ -1120,10 +1124,8 @@
         catGrid.appendChild(card);
       });
 
-      // Determine Question items to show in Left Bar (sorted alphabetically A -> Z)
-      const tiles = filteredAll
-        .filter(q => q.cat === selectedCat)
-        .sort((a, b) => a.title.localeCompare(b.title));
+      // Determine Question items to show in Left Bar (ordered by SAP RAP flow)
+      const tiles = sortByRapFlow(filteredAll.filter(q => q.cat === selectedCat), selectedCat);
       const activeCatObj = CATEGORIES.find(c => c.key === selectedCat);
       if (heading) {
         const headingText = activeCatObj ? activeCatObj.label + ' (' + activeCatObj.range + ')' : '';
