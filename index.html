@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAP RAP 100 Coding Challenges &amp; Simulator</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--muted-foreground); }
+    @keyframes shakeBox {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    @keyframes passPulse {
+      0% { transform: scale(0.99); box-shadow: 0 0 0 0 var(--success); }
+      50% { transform: scale(1.005); box-shadow: 0 0 0 4px transparent; }
+      100% { transform: scale(1); box-shadow: none; }
+    }
+    @keyframes spinIcon {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .anim-shake { animation: shakeBox 0.35s ease-in-out; }
+    .anim-pass { animation: passPulse 0.45s ease-out; }
+    .anim-spin { display: inline-block; animation: spinIcon 0.6s linear infinite; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <!-- Shell Bar -->
+  <header class="sticky top-0 z-20 bg-[var(--card)] border-b border-[var(--border)] shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="toggle-sidebar-btn" type="button" onclick="toggleSidebar()" title="Toggle Left Problem List" class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold text-[var(--foreground)] hover:border-[var(--primary)] transition-colors cursor-pointer">
+          <span>&#9776;</span>
+          <span class="hidden sm:inline">Problems</span>
+        </button>
+        <div class="shrink-0 w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-xs shadow-sm" aria-hidden="true">
+          RAP
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-[var(--foreground)] truncate">SAP RAP Workbench</h1>
+            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">100 Challenges</span>
+          </div>
+          <p class="hidden sm:block text-xs text-[var(--muted-foreground)] truncate">
+            CDS &bull; BDEF &bull; EML &bull; Drafts &bull; DCL &bull; Events &bull; AMDP &bull; Clean Core
+          </p>
+        </div>
+      </div>
+
+      <!-- Shell Search + Progress + Actions -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div class="flex items-center gap-2 px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)]">
+          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 100 Solved</span>
+          <div class="hidden sm:block w-16 h-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+            <div id="progress-bar" class="h-full bg-[var(--success)] transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+        <button id="theme-btn" type="button" onclick="toggleTheme()" title="Switch Default / Dark Theme" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors cursor-pointer">
+          <span id="theme-icon">&#9790;</span>
+          <span id="theme-label">Dark</span>
+        </button>
+        <button type="button" onclick="resetProgress()" title="Reset Progress" class="px-2.5 py-1 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors cursor-pointer">
+          Reset
+        </button>
+        <a href="https://buymeacoffee.com/DRKRB" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border border-[var(--warning)] bg-[var(--background)] text-[var(--warning)] hover:bg-[var(--warning)] hover:text-[var(--background)] transition-colors">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+          </svg>
+          <span class="hidden sm:inline">Coffee</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <div class="max-w-7xl mx-auto p-3 sm:p-5 space-y-4">
+    <!-- LeetCode-Style Split Layout: Left Bar (Questions) + Right Workspace (Fiori Object Page + IDE) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- LEFT BAR: Categories + Problem List (LeetCode style) -->
+      <aside id="left-sidebar" class="lg:col-span-4 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 shadow-sm space-y-3 lg:sticky lg:top-16">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h2 class="text-xs font-bold uppercase tracking-wide text-[var(--foreground)]">Problem List</h2>
+            <span id="visible-count" class="px-2 py-0.5 rounded-full text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] tabular-nums">10 shown</span>
+          </div>
+          <select id="status-filter" onchange="renderList()" class="shrink-0 px-2 py-1 rounded-lg text-xs font-medium bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
+            <option value="ALL">All</option>
+            <option value="TODO">Unsolved</option>
+            <option value="DONE">Solved</option>
+          </select>
+        </div>
+
+        <!-- 2x5 Category Tiles inside Left Bar -->
+        <div id="category-grid" class="grid grid-cols-2 gap-1.5"></div>
+
+        <!-- Active Category Heading + Scrollable Question List/Grid -->
+        <div class="pt-2 border-t border-[var(--border)] space-y-2">
+          <div id="active-cat-heading" class="text-xs font-bold text-[var(--foreground)] truncate"></div>
+          <div id="question-list" class="max-h-[380px] overflow-y-auto pr-1 space-y-1.5"></div>
+        </div>
+      </aside>
+
+      <!-- RIGHT WORKSPACE: Fiori Object Page + Editor + Console + Data Preview -->
+      <main id="main-workspace" class="lg:col-span-8 space-y-4 min-w-0">
+        <!-- Fiori Object Page Card (Header + Editor) -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm overflow-hidden">
+          <!-- Object Page Header -->
+          <div class="p-4 border-b border-[var(--border)] bg-[var(--card)] space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span id="q-num" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] tabular-nums"></span>
+                <span id="q-cat" class="px-2.5 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"></span>
+                <span id="q-lang" class="px-2.5 py-0.5 rounded-full text-xs font-medium border border-[var(--chart-2)] bg-[var(--background)] text-[var(--chart-2)]"></span>
+                <span id="q-diff" class="px-2.5 py-0.5 rounded-full text-xs font-semibold border border-[var(--border)] bg-[var(--background)]"></span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="prevQuestion()" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition-colors cursor-pointer">&larr; Prev</button>
+                <button type="button" onclick="nextQuestion()" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition-colors cursor-pointer">Next &rarr;</button>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <h2 id="q-title" class="text-base sm:text-lg font-bold text-[var(--foreground)]"></h2>
+              <p id="q-prompt" class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed"></p>
+            </div>
+
+            <div id="q-hint-box" class="hidden rounded-xl border border-[var(--warning)] bg-[var(--background)] p-3 text-xs text-[var(--foreground)] leading-relaxed"></div>
+          </div>
+
+          <!-- Code Editor Toolbar & Input -->
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[var(--border)] bg-[var(--card)] text-xs">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] font-mono font-semibold text-[var(--primary)]" id="editor-filename">ZCL_RAP_CODE.abap</span>
+              <span class="hidden sm:inline text-[var(--muted-foreground)]">Ctrl+Enter to Execute</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="toggleHint()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors cursor-pointer font-medium">Hint</button>
+              <button type="button" onclick="loadTemplate()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors cursor-pointer font-medium">Reset</button>
+              <button type="button" onclick="loadSolution()" class="px-2.5 py-1 rounded-lg border border-[var(--warning)] bg-[var(--background)] text-[var(--warning)] hover:bg-[var(--warning)] hover:text-[var(--background)] transition-colors cursor-pointer font-medium">Solution</button>
+              <button id="run-btn" type="button" onclick="compileAndRun()" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-lg font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 active:scale-95 transition-all cursor-pointer shadow-sm">
+                <span id="run-btn-icon">&#9654;</span>
+                <span id="run-btn-text">Compile &amp; Execute</span>
+              </button>
+            </div>
+          </div>
+          <div class="flex bg-[var(--background)]">
+            <div id="line-numbers" aria-hidden="true" class="select-none py-3 px-2.5 text-right font-mono text-xs leading-relaxed text-[var(--muted-foreground)] border-r border-[var(--border)] bg-[var(--card)] min-w-[2.5rem] overflow-hidden">1</div>
+            <textarea id="code-editor" spellcheck="false" rows="12" oninput="syncLineNumbers();markDirty();" onscroll="syncEditorScroll()" onkeydown="handleEditorKeys(event)" class="w-full p-3 font-mono text-xs leading-relaxed bg-[var(--background)] text-[var(--code-foreground)] focus:outline-none resize-y" placeholder="Write your SAP RAP / EML / CDS / BDEF code here..."></textarea>
+          </div>
+        </section>
+
+        <!-- Bottom Console & Fiori Data Preview Split -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+          <!-- Runtime Console Card -->
+          <section id="console-card" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 shadow-sm space-y-2.5 transition-all">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs font-bold text-[var(--foreground)]">Runtime Console</h3>
+              <span id="run-status" class="px-2.5 py-0.5 rounded-full text-xs font-semibold border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]">Ready</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-xs">
+              <div id="pipe-1" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-center text-[var(--muted-foreground)] font-medium">1. Syntax</div>
+              <div id="pipe-2" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-center text-[var(--muted-foreground)] font-medium">2. RAP Rules</div>
+              <div id="pipe-3" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-center text-[var(--muted-foreground)] font-medium">3. Execution</div>
+            </div>
+            <div id="console-toast" class="hidden rounded-lg px-3 py-1.5 text-xs font-semibold border"></div>
+            <div id="console-out" class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 font-mono text-xs whitespace-pre-wrap leading-relaxed text-[var(--foreground)]">Click "Compile & Execute" (or press Ctrl+Enter) to validate syntax, RAP rules, and simulated execution.</div>
+          </section>
+
+          <!-- SAP Fiori Responsive Tables (RAM Buffer & DB Table) -->
+          <section id="sandbox-card" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-[var(--foreground)]">Data Preview (sap.m.Table)</h3>
+              <button type="button" onclick="resetSandboxDB()" class="text-xs font-semibold text-[var(--link)] hover:underline cursor-pointer">Reset Table Data</button>
+            </div>
+            <div class="space-y-3 text-xs">
+              <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 space-y-1.5 overflow-x-auto">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold text-[var(--warning)]">RAM Transactional Buffer</span>
+                  <span class="px-1.5 py-0.5 rounded-full text-xs border border-[var(--border)] text-[var(--muted-foreground)]">Draft / Memory</span>
+                </div>
+                <div id="buffer-view" class="text-xs text-[var(--muted-foreground)]"></div>
+              </div>
+              <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 space-y-1.5 overflow-x-auto">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold text-[var(--success)]">Persistent DB Table</span>
+                  <span class="px-1.5 py-0.5 rounded-full text-xs border border-[var(--border)] text-[var(--muted-foreground)]">ZTRAVEL</span>
+                </div>
+                <div id="db-view" class="text-xs text-[var(--muted-foreground)]"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- Footer: Copyright, Legal Disclaimer & Buy Me a Coffee -->
+    <footer class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-xs text-[var(--muted-foreground)]">
+      <div class="space-y-1.5 max-w-3xl">
+        <div class="font-semibold text-[var(--foreground)]">&copy; 2026 DRKRB. All rights reserved.</div>
+        <p class="leading-relaxed">
+          <strong>Legal &amp; Educational Disclaimer:</strong> This SAP RAP 100 Coding Arena is an independent educational tool and client-side syntax/buffer simulator provided &ldquo;as is&rdquo; without warranty of any kind. It does not connect to an SAP NetWeaver / ABAP Cloud kernel.
+        </p>
+        <p class="leading-relaxed">
+          <strong>Trademarks:</strong> SAP, ABAP, SAP S/4HANA, SAP BTP, and SAP Fiori are trademarks or registered trademarks of SAP SE. This project is not affiliated with, endorsed by, or sponsored by SAP SE.
+        </p>
+      </div>
+      <div class="shrink-0">
+        <a href="https://buymeacoffee.com/DRKRB" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg font-semibold text-xs border border-[var(--warning)] bg-[var(--background)] text-[var(--warning)] hover:bg-[var(--warning)] hover:text-[var(--background)] transition-colors">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
+            <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+            <line x1="6" x2="6" y1="2" y2="4"/>
+            <line x1="10" x2="10" y1="2" y2="4"/>
+            <line x1="14" x2="14" y1="2" y2="4"/>
+          </svg>
+          <span>Buy Me a Coffee</span>
+        </a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // Helper to define a challenge concisely:
+    // [id, cat, diff, lang, title, prompt, hint, tpl, sol, rules: [[regexStr, errMsg], ...], forbid: [[regexStr, errMsg], ...]]
+    const RAW_QUESTIONS = [
+      // === 1. CDS & Associations (1-10) ===
+      [1,"CDS","Beginner","CDS DDL","Define a Root View Entity","Define a root CDS view entity named ZI_Travel selecting from table ztravel with key field travel_id aliased as TravelId, plus agency_id as AgencyId.","Use 'define root view entity ZI_Travel as select from ztravel'.",
+       "@AccessControl.authorizationCheck: #CHECK\n// Write root CDS view entity below\n",
+       "@AccessControl.authorizationCheck: #CHECK\ndefine root view entity ZI_Travel\n  as select from ztravel\n{\n  key travel_id as TravelId,\n      agency_id as AgencyId\n}",
+       [["define\\s+root\\s+view\\s+entity\\s+zi_travel","E101: Missing 'define root view entity ZI_Travel'."],["as\\s+select\\s+from\\s+ztravel","E102: Must select from 'ztravel'."],["key\\s+travel_id\\s+as\\s+travelid","E103: Include 'key travel_id as TravelId'."]],
+       []],
+      [2,"CDS","Beginner","CDS DDL","Add Composition to Child Entity","Add a composition relationship from ZI_Travel to child entity ZI_Booking ([0..*]) with alias _Booking.","Syntax: composition [0..*] of ZI_Booking as _Booking",
+       "define root view entity ZI_Travel\n  as select from ztravel\n  // Add composition here\n{\n  key travel_id as TravelId,\n      _Booking\n}",
+       "define root view entity ZI_Travel\n  as select from ztravel\n  composition [0..*] of ZI_Booking as _Booking\n{\n  key travel_id as TravelId,\n      _Booking\n}",
+       [["composition\\s*\\[\\s*0\\s*\\.\\.\\s*\\*\\s*\\]\\s*of\\s+zi_booking\\s+as\\s+_booking","E104: Missing 'composition [0..*] of ZI_Booking as _Booking'."]],
+       []],
+      [3,"CDS","Beginner","CDS DDL","Define Association to Parent","Inside child CDS view ZI_Booking, declare 'association to parent ZI_Travel as _Travel' on field travel_id.","Use 'association to parent ZI_Travel as _Travel on $projection.TravelId = _Travel.TravelId'.",
+       "define view entity ZI_Booking\n  as select from zbooking\n  // Add parent association\n{\n  key travel_id  as TravelId,\n  key booking_id as BookingId,\n      _Travel\n}",
+       "define view entity ZI_Booking\n  as select from zbooking\n  association to parent ZI_Travel as _Travel\n    on $projection.TravelId = _Travel.TravelId\n{\n  key travel_id  as TravelId,\n  key booking_id as BookingId,\n      _Travel\n}",
+       [["association\\s+to\\s+parent\\s+zi_travel\\s+as\\s+_travel","E105: Missing 'association to parent ZI_Travel as _Travel'."],["\\$projection\\.travelid\\s*=\\s*_travel\\.travelid","E106: Missing ON condition '$projection.TravelId = _Travel.TravelId'."]],
+       []],
+      [4,"CDS","Beginner","CDS DDL","Create Transactional Projection View","Create a root projection view ZC_Travel with 'provider contract transactional_query' as projection on ZI_Travel.","Projection views for RAP OData must include 'provider contract transactional_query'.",
+       "define root view entity ZC_Travel\n  // Add provider contract and projection\n{\n  key TravelId,\n      AgencyId\n}",
+       "define root view entity ZC_Travel\n  provider contract transactional_query\n  as projection on ZI_Travel\n{\n  key TravelId,\n      AgencyId\n}",
+       [["provider\\s+contract\\s+transactional_query","E107: Projection views require 'provider contract transactional_query'."],["as\\s+projection\\s+on\\s+zi_travel","E108: Missing 'as projection on ZI_Travel'."]],
+       []],
+      [5,"CDS","Beginner","CDS DDL","Redirect Child Composition in Projection","In ZC_Travel, expose _Booking and redirect it to child projection ZC_Booking.","Use '_Booking : redirected to composition child ZC_Booking'.",
+       "define root view entity ZC_Travel\n  provider contract transactional_query\n  as projection on ZI_Travel\n{\n  key TravelId,\n  // Redirect _Booking here\n}",
+       "define root view entity ZC_Travel\n  provider contract transactional_query\n  as projection on ZI_Travel\n{\n  key TravelId,\n      _Booking : redirected to composition child ZC_Booking\n}",
+       [["_booking\\s*:\\s*redirected\\s+to\\s+composition\\s+child\\s+zc_booking","E109: Missing '_Booking : redirected to composition child ZC_Booking'."]],
+       []],
+      [6,"CDS","Beginner","CDS DDL","Redirect Parent Association in Child Projection","In child projection ZC_Booking, redirect _Travel to parent projection ZC_Travel.","Use '_Travel : redirected to parent ZC_Travel'.",
+       "define view entity ZC_Booking\n  as projection on ZI_Booking\n{\n  key TravelId,\n  key BookingId,\n  // Redirect _Travel\n}",
+       "define view entity ZC_Booking\n  as projection on ZI_Booking\n{\n  key TravelId,\n  key BookingId,\n      _Travel : redirected to parent ZC_Travel\n}",
+       [["_travel\\s*:\\s*redirected\\s+to\\s+parent\\s+zc_travel","E110: Missing '_Travel : redirected to parent ZC_Travel'."]],
+       []],
+      [7,"CDS","Intermediate","CDS DDL","Add Currency Semantics Annotation","Annotate TotalPrice with '@Semantics.amount.currencyCode: CurrencyCode' inside ZI_Travel.","Add @Semantics.amount.currencyCode: 'CurrencyCode' above TotalPrice.",
+       "define root view entity ZI_Travel as select from ztravel {\n  key travel_id as TravelId,\n  // Add semantics annotation\n  total_price as TotalPrice,\n  currency_code as CurrencyCode\n}",
+       "define root view entity ZI_Travel as select from ztravel {\n  key travel_id as TravelId,\n  @Semantics.amount.currencyCode: 'CurrencyCode'\n  total_price as TotalPrice,\n  currency_code as CurrencyCode\n}",
+       [["@semantics\\.amount\\.currencycode\\s*:\\s*'currencycode'","E111: Missing \"@Semantics.amount.currencyCode: 'CurrencyCode'\"."]],
+       []],
+      [8,"CDS","Intermediate","CDS DDL","Add Value Help Annotation on AgencyId","Add '@Consumption.valueHelpDefinition' pointing to entity '/DMO/I_Agency' element 'AgencyID' on AgencyId.","Syntax: @Consumption.valueHelpDefinition: [{ entity: { name: '/DMO/I_Agency', element: 'AgencyID' } }]",
+       "define root view entity ZC_Travel provider contract transactional_query as projection on ZI_Travel {\n  key TravelId,\n  // Add valueHelpDefinition\n  AgencyId\n}",
+       "define root view entity ZC_Travel provider contract transactional_query as projection on ZI_Travel {\n  key TravelId,\n  @Consumption.valueHelpDefinition: [{ entity: { name: '/DMO/I_Agency', element: 'AgencyID' } }]\n  AgencyId\n}",
+       [["@consumption\\.valuehelpdefinition","E112: Missing @Consumption.valueHelpDefinition annotation."],["/dmo/i_agency","E113: Value help entity must be '/DMO/I_Agency'."]],
+       []],
+      [9,"CDS","Intermediate","CDS DDL","Add Fiori List Report UI Annotations","Annotate TravelId with '@UI.lineItem: [{ position: 10 }]' and '@UI.selectionField: [{ position: 10 }]'.","Place both @UI annotations right above TravelId.",
+       "define root view entity ZC_Travel provider contract transactional_query as projection on ZI_Travel {\n  // Add @UI annotations\n  key TravelId\n}",
+       "define root view entity ZC_Travel provider contract transactional_query as projection on ZI_Travel {\n  @UI.lineItem: [{ position: 10 }]\n  @UI.selectionField: [{ position: 10 }]\n  key TravelId\n}",
+       [["@ui\\.lineitem","E114: Missing @UI.lineItem annotation."],["@ui\\.selectionfield","E115: Missing @UI.selectionField annotation."]],
+       []],
+      [10,"CDS","Intermediate","CDS DDL","Enable ETag System Timestamp Fields","Add '@Semantics.systemDateTime.lastChangedAt: true' on field last_changed_at in ZI_Travel.","RAP ETag uses @Semantics.systemDateTime.lastChangedAt: true.",
+       "define root view entity ZI_Travel as select from ztravel {\n  key travel_id as TravelId,\n  // Add lastChangedAt annotation\n  last_changed_at as LastChangedAt\n}",
+       "define root view entity ZI_Travel as select from ztravel {\n  key travel_id as TravelId,\n  @Semantics.systemDateTime.lastChangedAt: true\n  last_changed_at as LastChangedAt\n}",
+       [["@semantics\\.systemdatetime\\.lastchangedat\\s*:\\s*true","E116: Missing '@Semantics.systemDateTime.lastChangedAt: true'."]],
+       []],
+
+      // === 2. Behavior Definitions (11-20) ===
+      [11,"BDEF","Beginner","RAP BDEF","Create Managed Behavior Definition Header","Start a managed strict(2) BDEF for ZI_Travel implemented in class zbp_i_travel.","Use 'managed implementation in class zbp_i_travel unique;' and 'strict ( 2 );'.",
+       "// Write managed BDEF header\ndefine behavior for ZI_Travel alias Travel\npersistent table ztravel\n{\n  create;\n}",
+       "managed implementation in class zbp_i_travel unique;\nstrict ( 2 );\n\ndefine behavior for ZI_Travel alias Travel\npersistent table ztravel\n{\n  create;\n}",
+       [["managed\\s+implementation\\s+in\\s+class\\s+zbp_i_travel\\s+unique\\s*;","E117: Missing 'managed implementation in class zbp_i_travel unique;'."],["strict\\s*\\(\\s*2\\s*\\)\\s*;","E118: Missing 'strict ( 2 );'."]],
+       []],
+      [12,"BDEF","Beginner","RAP BDEF","Enable Full CRUD in Base BDEF","Enable create, update, and delete on ZI_Travel with persistent table ztravel and lock master.","Add persistent table ztravel, lock master, and create; update; delete;.",
+       "managed implementation in class zbp_i_travel unique;\nstrict ( 2 );\ndefine behavior for ZI_Travel alias Travel\n{\n  // Add persistent table, lock, CRUD\n}",
+       "managed implementation in class zbp_i_travel unique;\nstrict ( 2 );\ndefine behavior for ZI_Travel alias Travel\npersistent table ztravel\nlock master\n{\n  create;\n  update;\n  delete;\n}",
+       [["persistent\\s+table\\s+ztravel","E119: Managed BDEF needs 'persistent table ztravel'."],["lock\\s+master","E120: Root entity requires 'lock master'."],["create\\s*;","E121: Missing 'create;'."],["update\\s*;","E122: Missing 'update;'."],["delete\\s*;","E123: Missing 'delete;'."]],
+       []],
+      [13,"BDEF","Beginner","RAP BDEF","Expose CRUD in Projection BDEF","Write a projection BDEF for ZC_Travel exposing create, update, and delete.","Projection BDEFs start with 'projection;' and use 'use create; use update; use delete;'.",
+       "// Write projection BDEF\ndefine behavior for ZC_Travel alias Travel\n{\n  \n}",
+       "projection;\nstrict ( 2 );\n\ndefine behavior for ZC_Travel alias Travel\n{\n  use create;\n  use update;\n  use delete;\n}",
+       [["projection\\s*;","E124: Projection BDEF must start with 'projection;'."],["use\\s+create\\s*;","E125: Missing 'use create;'."],["use\\s+update\\s*;","E126: Missing 'use update;'."],["use\\s+delete\\s*;","E127: Missing 'use delete;'."]],
+       []],
+      [14,"BDEF","Beginner","RAP BDEF","Enable Child Creation via Association","Allow creating _Booking child instances from Travel in the base BDEF.","Add 'association _Booking { create; }' inside Travel behavior.",
+       "define behavior for ZI_Travel alias Travel\npersistent table ztravel\nlock master\n{\n  create; update; delete;\n  // Enable child creation\n}",
+       "define behavior for ZI_Travel alias Travel\npersistent table ztravel\nlock master\n{\n  create; update; delete;\n  association _Booking { create; }\n}",
+       [["association\\s+_booking\\s*\\{\\s*create\\s*;\\s*\\}","E128: Missing 'association _Booking { create; }'."]],
+       []],
+      [15,"BDEF","Beginner","RAP BDEF","Define Child Entity Lock & Parent Association","In ZI_Booking behavior, declare 'lock dependent by _Travel' and 'association _Travel;' (child cannot have create directly).","Child entities use 'lock dependent by _Travel' and 'update; delete;'.",
+       "define behavior for ZI_Booking alias Booking\npersistent table zbooking\n// Add lock dependent and association\n{\n  update;\n  delete;\n}",
+       "define behavior for ZI_Booking alias Booking\npersistent table zbooking\nlock dependent by _Travel\n{\n  update;\n  delete;\n  association _Travel;\n}",
+       [["lock\\s+dependent\\s+by\\s+_travel","E129: Child entity must specify 'lock dependent by _Travel'."],["association\\s+_travel\\s*;","E130: Child entity must declare 'association _Travel;'."]],
+       [["^\\s*create\\s*;","E131: Child entity cannot declare standalone 'create;' — create via parent association."]]],
+      [16,"BDEF","Intermediate","RAP BDEF","Add ETag Master for Optimistic Concurrency","Add 'etag master LastChangedAt' on ZI_Travel.","Place 'etag master LastChangedAt' in the entity header.",
+       "define behavior for ZI_Travel alias Travel\npersistent table ztravel\nlock master\n// Add etag master\n{\n  create; update; delete;\n}",
+       "define behavior for ZI_Travel alias Travel\npersistent table ztravel\nlock master\netag master LastChangedAt\n{\n  create; update; delete;\n}",
+       [["etag\\s+master\\s+lastchangedat","E132: Missing 'etag master LastChangedAt'."]],
+       []],
+      [17,"BDEF","Intermediate","RAP BDEF","Map CDS Aliases to DB Table Fields","Map TravelId -> travel_id and AgencyId -> agency_id using a mapping block in BDEF.","Syntax: mapping for ztravel { TravelId = travel_id; AgencyId = agency_id; }",
+       "define behavior for ZI_Travel alias Travel\npersistent table ztravel\nlock master\n{\n  create; update; delete;\n  // Add mapping block\n}",
+       "define behavior for ZI_Travel alias Travel\npersistent table ztravel\nlock master\n{\n  create; update; delete;\n  mapping for ztravel\n  {\n    TravelId = travel_id;\n    AgencyId = agency_id;\n  }\n}",
+       [["mapping\\s+for\\s+ztravel","E133: Missing 'mapping for ztravel { ... }'."],["travelid\\s*=\\s*travel_id\\s*;","E134: Map 'TravelId = travel_id;'."],["agencyid\\s*=\\s*agency_id\\s*;","E135: Map 'AgencyId = agency_id;'."]],
+       []],
+      [18,"BDEF","Intermediate","RAP BDEF","Mark Fields Readonly and Mandatory","Mark TravelId as 'readonly' and AgencyId as 'mandatory : create' in the BDEF.","Syntax: field ( readonly ) TravelId; field ( mandatory : create ) AgencyId;",
+       "define behavior for ZI_Travel alias Travel\npersistent table ztravel\n{\n  create; update; delete;\n  // Add field controls\n}",
+       "define behavior for ZI_Travel alias Travel\npersistent table ztravel\n{\n  create; update; delete;\n  field ( readonly ) TravelId;\n  field ( mandatory : create ) AgencyId;\n}",
+       [["field\\s*\\(\\s*readonly\\s*\\)\\s*travelid\\s*;","E136: Missing 'field ( readonly ) TravelId;'."],["field\\s*\\(\\s*mandatory\\s*:\\s*create\\s*\\)\\s*agencyid\\s*;","E137: Missing 'field ( mandatory : create ) AgencyId;'."]],
+       []],
+      [19,"BDEF","Intermediate","RAP BDEF","Expose Child Association in Projection BDEF","In ZC_Travel projection BDEF, expose '_Booking' creation using 'use association _Booking { create; }'.","Use 'use association _Booking { create; }'.",
+       "projection;\nstrict ( 2 );\ndefine behavior for ZC_Travel alias Travel\n{\n  use create; use update; use delete;\n  // Expose _Booking creation\n}",
+       "projection;\nstrict ( 2 );\ndefine behavior for ZC_Travel alias Travel\n{\n  use create; use update; use delete;\n  use association _Booking { create; }\n}",
+       [["use\\s+association\\s+_booking\\s*\\{\\s*create\\s*;\\s*\\}","E138: Missing 'use association _Booking { create; }'."]],
+       []],
+      [20,"BDEF","Intermediate","RAP BDEF","Expose Action in Projection BDEF","Expose 'action approveTravel' in the ZC_Travel projection BDEF using 'use action'.","Syntax: use action approveTravel;",
+       "projection;\nstrict ( 2 );\ndefine behavior for ZC_Travel alias Travel\n{\n  use create;\n  // Expose approveTravel\n}",
+       "projection;\nstrict ( 2 );\ndefine behavior for ZC_Travel alias Travel\n{\n  use create;\n  use action approveTravel;\n}",
+       [["use\\s+action\\s+approvetravel\\s*;","E139: Missing 'use action approveTravel;'."]],
+       []],
+
+      // === 3. EML Read Entities (21-30) ===
+      [21,"READ","Beginner","ABAP EML","Read Single Entity Field via EML","Use READ ENTITIES OF zi_travel to read AgencyId and Description for TravelId '00000001' into lt_travels.","Use READ ENTITIES OF zi_travel ENTITY Travel FIELDS ( AgencyId Description ) WITH VALUE #( ( TravelId = '00000001' ) ) RESULT DATA(lt_travels).",
+       "// Write READ ENTITIES statement\n",
+       "READ ENTITIES OF zi_travel\n  ENTITY Travel\n    FIELDS ( AgencyId Description )\n    WITH VALUE #( ( TravelId = '00000001' ) )\n  RESULT DATA(lt_travels)\n  FAILED DATA(lt_failed)\n  REPORTED DATA(lt_reported).",
+       [["read\\s+entities\\s+of\\s+zi_travel","E140: Missing 'READ ENTITIES OF zi_travel'."],["entity\\s+travel","E141: Missing 'ENTITY Travel'."],["fields\\s*\\([^)]*agencyid[^)]*description[^)]*\\)","E142: Specify 'FIELDS ( AgencyId Description )'."],["result\\s+data\\(\\s*lt_travels\\s*\\)","E143: Store result in 'RESULT DATA(lt_travels)'."]],
+       []],
+      [22,"READ","Beginner","ABAP EML","Read ALL FIELDS of Travel","Read ALL FIELDS of TravelId '00000001' from zi_travel into DATA(lt_all).","Replace FIELDS (...) with ALL FIELDS.",
+       "READ ENTITIES OF zi_travel\n  ENTITY Travel\n    // Read all fields\n",
+       "READ ENTITIES OF zi_travel\n  ENTITY Travel\n    ALL FIELDS WITH VALUE #( ( TravelId = '00000001' ) )\n  RESULT DATA(lt_all).",
+       [["all\\s+fields\\s+with\\s+value\\s*#","E144: Use 'ALL FIELDS WITH VALUE #(...)'."],["result\\s+data\\(\\s*lt_all\\s*\\)","E145: Missing 'RESULT DATA(lt_all)'."]],
+       []],
+      [23,"READ","Beginner","ABAP EML","Read Inside Behavior Pool (IN LOCAL MODE)","Inside a validation method, read BeginDate and EndDate of Travel using IN LOCAL MODE with CORRESPONDING #( keys ) into lt_data.","Always use IN LOCAL MODE inside zbp_... methods.",
+       "METHOD validateDates.\n  // Read buffered values in local mode\nENDMETHOD.",
+       "METHOD validateDates.\n  READ ENTITIES OF zi_travel IN LOCAL MODE\n    ENTITY Travel\n      FIELDS ( BeginDate EndDate )\n      WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_data).\nENDMETHOD.",
+       [["read\\s+entities\\s+of\\s+zi_travel\\s+in\\s+local\\s+mode","E146: Must use 'IN LOCAL MODE' inside behavior implementation."],["with\\s+corresponding\\s*#\\(\\s*keys\\s*\\)","E147: Pass 'WITH CORRESPONDING #( keys )'."],["result\\s+data\\(\\s*lt_data\\s*\\)","E148: Missing 'RESULT DATA(lt_data)'."]],
+       []],
+      [24,"READ","Intermediate","ABAP EML","Read Child Bookings by Association","Read ALL FIELDS of child _Booking for TravelId '00000001' using READ ENTITIES ... BY \\_Booking.","Syntax: ENTITY Travel BY \\_Booking ALL FIELDS WITH ...",
+       "// Read _Booking via Travel\n",
+       "READ ENTITIES OF zi_travel\n  ENTITY Travel BY \\_Booking\n    ALL FIELDS WITH VALUE #( ( TravelId = '00000001' ) )\n  RESULT DATA(lt_bookings).",
+       [["entity\\s+travel\\s+by\\s+\\\\_booking","E149: Missing 'ENTITY Travel BY \\_Booking'."],["all\\s+fields","E150: Missing 'ALL FIELDS'."],["result\\s+data\\(\\s*lt_bookings\\s*\\)","E151: Missing 'RESULT DATA(lt_bookings)'."]],
+       []],
+      [25,"READ","Intermediate","ABAP EML","Capture Link Mapping When Reading Association","Read _Booking via Travel AND capture the parent-child key links in LINK DATA(lt_links).","Add LINK DATA(lt_links) alongside RESULT.",
+       "READ ENTITIES OF zi_travel\n  ENTITY Travel BY \\_Booking\n    ALL FIELDS WITH VALUE #( ( TravelId = '00000001' ) )\n  // Capture LINK and RESULT\n.",
+       "READ ENTITIES OF zi_travel\n  ENTITY Travel BY \\_Booking\n    ALL FIELDS WITH VALUE #( ( TravelId = '00000001' ) )\n  RESULT DATA(lt_bookings)\n  LINK DATA(lt_links).",
+       [["link\\s+data\\(\\s*lt_links\\s*\\)","E152: Missing 'LINK DATA(lt_links)'."],["result\\s+data\\(\\s*lt_bookings\\s*\\)","E153: Missing 'RESULT DATA(lt_bookings)'."]],
+       []],
+      [26,"READ","Beginner","ABAP EML","Short Form READ ENTITY Statement","Use the single-entity short syntax 'READ ENTITY zi_travel' to read OverallStatus for TravelId '00000001'.","Short form omits 'OF' and uses 'READ ENTITY zi_travel FIELDS (...)'.",
+       "// Write short-form READ ENTITY\n",
+       "READ ENTITY zi_travel\n  FIELDS ( OverallStatus )\n  WITH VALUE #( ( TravelId = '00000001' ) )\n  RESULT DATA(lt_res).",
+       [["read\\s+entity\\s+zi_travel","E154: Short form must start with 'READ ENTITY zi_travel'."],["fields\\s*\\(\\s*overallstatus\\s*\\)","E155: Missing 'FIELDS ( OverallStatus )'."]],
+       []],
+      [27,"READ","Intermediate","ABAP EML","Read Multiple Entities in One EML Call","Read Travel (AgencyId) and Booking (CarrierId) inside ONE READ ENTITIES OF zi_travel statement.","Combine two ENTITY blocks under one READ ENTITIES OF zi_travel.",
+       "READ ENTITIES OF zi_travel\n  ENTITY Travel FIELDS ( AgencyId ) WITH VALUE #( ( TravelId = '00000001' ) ) RESULT DATA(lt_t)\n  // Add ENTITY Booking here\n.",
+       "READ ENTITIES OF zi_travel\n  ENTITY Travel FIELDS ( AgencyId ) WITH VALUE #( ( TravelId = '00000001' ) ) RESULT DATA(lt_t)\n  ENTITY Booking FIELDS ( CarrierId ) WITH VALUE #( ( TravelId = '00000001' BookingId = '0001' ) ) RESULT DATA(lt_b).",
+       [["entity\\s+travel","E156: Missing ENTITY Travel block."],["entity\\s+booking","E157: Missing ENTITY Booking block."],["carrierid","E158: Read CarrierId in Booking block."]],
+       []],
+      [28,"READ","Intermediate","ABAP EML","Capture FAILED and REPORTED on Read","Read TravelId '99999999' and capture FAILED DATA(lt_failed) and REPORTED DATA(lt_reported).","Add FAILED DATA(lt_failed) REPORTED DATA(lt_reported) at the end.",
+       "READ ENTITIES OF zi_travel\n  ENTITY Travel ALL FIELDS WITH VALUE #( ( TravelId = '99999999' ) )\n  RESULT DATA(lt_res)\n  // Capture failed & reported\n.",
+       "READ ENTITIES OF zi_travel\n  ENTITY Travel ALL FIELDS WITH VALUE #( ( TravelId = '99999999' ) )\n  RESULT DATA(lt_res)\n  FAILED DATA(lt_failed)\n  REPORTED DATA(lt_reported).",
+       [["failed\\s+data\\(\\s*lt_failed\\s*\\)","E159: Missing 'FAILED DATA(lt_failed)'."],["reported\\s+data\\(\\s*lt_reported\\s*\\)","E160: Missing 'REPORTED DATA(lt_reported)'."]],
+       []],
+      [29,"READ","Advanced","ABAP EML","Read with %control Manually Instead of FIELDS","Read Description without using FIELDS (...), by setting %control-Description = if_abap_behv=>mk-on inside WITH VALUE #.","Set %control-Description = if_abap_behv=>mk-on.",
+       "READ ENTITIES OF zi_travel\n  ENTITY Travel\n    FROM VALUE #( ( TravelId = '00000001'\n                    // Set %control-Description\n                  ) )\n  RESULT DATA(lt_res).",
+       "READ ENTITIES OF zi_travel\n  ENTITY Travel\n    FROM VALUE #( ( TravelId = '00000001'\n                    %control-Description = if_abap_behv=>mk-on ) )\n  RESULT DATA(lt_res).",
+       [["%control-description\\s*=\\s*if_abap_behv=>mk-on","E161: Set '%control-Description = if_abap_behv=>mk-on'."]],
+       []],
+      [30,"READ","Advanced","ABAP EML","Read Using Privileged Mode to Bypass DCL","Read TravelId '00000001' using PRIVILEGED mode to bypass CDS access control checks.","Syntax: READ ENTITIES OF zi_travel PRIVILEGED ENTITY Travel ...",
+       "// Read using PRIVILEGED\n",
+       "READ ENTITIES OF zi_travel PRIVILEGED\n  ENTITY Travel\n    ALL FIELDS WITH VALUE #( ( TravelId = '00000001' ) )\n  RESULT DATA(lt_priv).",
+       [["read\\s+entities\\s+of\\s+zi_travel\\s+privileged","E162: Missing 'READ ENTITIES OF zi_travel PRIVILEGED'."]],
+       []],
+
+      // === 4. EML Create / Update / Delete (31-40) ===
+      [31,"MODIFY","Beginner","ABAP EML","Create a Travel Row via EML","Create a new Travel row in zi_travel with %cid = 'C1', AgencyId = '070001', Description = 'Summit', and capture MAPPED/FAILED/REPORTED.","Remember %cid, FIELDS ( AgencyId Description ), MAPPED, FAILED, REPORTED.",
+       "// Write MODIFY ENTITIES CREATE\n",
+       "MODIFY ENTITIES OF zi_travel\n  ENTITY Travel\n    CREATE FIELDS ( AgencyId Description )\n    WITH VALUE #( ( %cid        = 'C1'\n                    AgencyId    = '070001'\n                    Description = 'Summit' ) )\n  MAPPED DATA(lt_mapped)\n  FAILED DATA(lt_failed)\n  REPORTED DATA(lt_reported).",
+       [["modify\\s+entities\\s+of\\s+zi_travel","E163: Missing 'MODIFY ENTITIES OF zi_travel'."],["create\\s+fields\\s*\\(","E164: Missing 'CREATE FIELDS (...)'."],["%cid\\s*=","E165: CREATE requires '%cid'."],["mapped\\s+data\\(","E166: Capture 'MAPPED DATA(...)'."]],
+       []],
+      [32,"MODIFY","Beginner","ABAP EML","Update Only Description via EML","Update TravelId '00000001' setting Description = 'Updated Trip' without overwriting other fields.","Use UPDATE FIELDS ( Description ).",
+       "// Write MODIFY ENTITIES UPDATE\n",
+       "MODIFY ENTITIES OF zi_travel\n  ENTITY Travel\n    UPDATE FIELDS ( Description )\n    WITH VALUE #( ( TravelId    = '00000001'\n                    Description = 'Updated Trip' ) )\n  FAILED DATA(lt_failed)\n  REPORTED DATA(lt_reported).",
+       [["modify\\s+entities\\s+of\\s+zi_travel","E167: Missing 'MODIFY ENTITIES OF zi_travel'."],["update\\s+fields\\s*\\(\\s*description\\s*\\)","E168: Use 'UPDATE FIELDS ( Description )'."],["travelid\\s*=\\s*'00000001'","E169: Specify TravelId = '00000001'."]],
+       []],
+      [33,"MODIFY","Beginner","ABAP EML","Delete a Travel Row via EML","Delete TravelId '00000001' from zi_travel using DELETE FROM VALUE #.","DELETE uses 'DELETE FROM VALUE #(...)', not 'WITH VALUE #'.",
+       "// Write MODIFY ENTITIES DELETE\n",
+       "MODIFY ENTITIES OF zi_travel\n  ENTITY Travel\n    DELETE FROM VALUE #( ( TravelId = '00000001' ) )\n  FAILED DATA(lt_failed)\n  REPORTED DATA(lt_reported).",
+       [["delete\\s+from\\s+value\\s*#","E170: Missing 'DELETE FROM VALUE #(...)'."],["travelid\\s*=\\s*'00000001'","E171: Specify TravelId = '00000001'."]],
+       [["delete\\s+with\\s+value","E172: Syntax error — use 'DELETE FROM VALUE #', not 'DELETE WITH VALUE'."]]],
+      [34,"MODIFY","Intermediate","ABAP EML","Create Child Booking via Association","Create a child _Booking row under TravelId '00000001' with %target, %cid = 'B1', CarrierId = 'LH'.","Use CREATE BY \\_Booking FIELDS ( CarrierId ) WITH VALUE #( ( TravelId = '00000001' %target = VALUE #( ( %cid = 'B1' CarrierId = 'LH' ) ) ) ).",
+       "MODIFY ENTITIES OF zi_travel\n  ENTITY Travel\n    // Add CREATE BY \\_Booking\n  MAPPED DATA(lt_mapped).",
+       "MODIFY ENTITIES OF zi_travel\n  ENTITY Travel\n    CREATE BY \\_Booking FIELDS ( CarrierId )\n    WITH VALUE #( ( TravelId = '00000001'\n                    %target  = VALUE #( ( %cid = 'B1' CarrierId = 'LH' ) ) ) )\n  MAPPED DATA(lt_mapped).",
+       [["create\\s+by\\s+\\\\_booking","E173: Missing 'CREATE BY \\_Booking'."],["%target\\s*=\\s*value\\s*#","E174: Child rows must be wrapped inside '%target = VALUE #(...)'."],["%cid\\s*=","E175: Child row inside %target needs '%cid'."]],
+       []],
+      [35,"MODIFY","Intermediate","ABAP EML","Deep Create: Parent + Child Together","Create Travel (%cid = 'T1') AND a child _Booking (%cid_ref = 'T1', %target with %cid = 'B1') in one MODIFY ENTITIES call.","Link child creation to unsaved parent using %cid_ref = 'T1'.",
+       "MODIFY ENTITIES OF zi_travel\n  ENTITY Travel\n    CREATE FIELDS ( AgencyId ) WITH VALUE #( ( %cid = 'T1' AgencyId = '070001' ) )\n    // Add CREATE BY \\_Booking referencing T1\n  MAPPED DATA(lt_mapped).",
+       "MODIFY ENTITIES OF zi_travel\n  ENTITY Travel\n    CREATE FIELDS ( AgencyId ) WITH VALUE #( ( %cid = 'T1' AgencyId = '070001' ) )\n    CREATE BY \\_Booking FIELDS ( CarrierId ) WITH VALUE #( ( %cid_ref = 'T1' %target = VALUE #( ( %cid = 'B1' CarrierId = 'LH' ) ) ) )\n  MAPPED DATA(lt_mapped).",
+       [["%cid_ref\\s*=\\s*'t1'","E176: Child CREATE BY must link to parent via '%cid_ref = ''T1'''."],["create\\s+by\\s+\\\\_booking","E177: Missing 'CREATE BY \\_Booking'."]],
+       []],
+      [36,"MODIFY","Intermediate","ABAP EML","Update Inside Behavior Pool (IN LOCAL MODE)","Inside determination setStatus, update OverallStatus to 'O' for all incoming keys using IN LOCAL MODE.","Use MODIFY ENTITIES OF zi_travel IN LOCAL MODE and %tky = key-%tky.",
+       "METHOD setStatus.\n  // Update OverallStatus = 'O' in local mode\nENDMETHOD.",
+       "METHOD setStatus.\n  MODIFY ENTITIES OF zi_travel IN LOCAL MODE\n    ENTITY Travel\n      UPDATE FIELDS ( OverallStatus )\n      WITH VALUE #( FOR key IN keys ( %tky = key-%tky OverallStatus = 'O' ) ).\nENDMETHOD.",
+       [["modify\\s+entities\\s+of\\s+zi_travel\\s+in\\s+local\\s+mode","E178: Must use 'IN LOCAL MODE' inside behavior pool."],["%tky\\s*=\\s*key-%tky","E179: Use '%tky = key-%tky' inside loop."]],
+       [["commit\\s+entities","E180: Illegal statement — never call COMMIT ENTITIES inside a behavior method!"]]],
+      [37,"MODIFY","Intermediate","ABAP EML","Create Multiple Rows Using FOR Loop","Create 2 Travel rows using VALUE #( FOR i = 1 UNTIL i > 2 ( %cid = |C{ i }| AgencyId = '070001' ) ).","Each created row needs a unique %cid!",
+       "// Create 2 rows using FOR\n",
+       "MODIFY ENTITIES OF zi_travel\n  ENTITY Travel\n    CREATE FIELDS ( AgencyId )\n    WITH VALUE #( FOR i = 1 UNTIL i > 2 ( %cid = |C{ i }| AgencyId = '070001' ) )\n  MAPPED DATA(lt_mapped).",
+       [["for\\s+i\\s*=","E181: Use a 'FOR' table iteration inside VALUE #(...)."],["%cid\\s*=","E182: Provide unique '%cid' per row."]],
+       []],
+      [38,"MODIFY","Intermediate","ABAP EML","Update Using %control Flags Manually","Update Description of TravelId '00000001' without FIELDS (...), setting %control-Description = if_abap_behv=>mk-on.","Use UPDATE FROM VALUE # with %control-Description = if_abap_behv=>mk-on.",
+       "// Update using %control\n",
+       "MODIFY ENTITIES OF zi_travel\n  ENTITY Travel\n    UPDATE FROM VALUE #( ( TravelId = '00000001'\n                           Description = 'Manual Control'\n                           %control-Description = if_abap_behv=>mk-on ) )\n  FAILED DATA(lt_failed).",
+       [["%control-description\\s*=\\s*if_abap_behv=>mk-on","E183: Missing '%control-Description = if_abap_behv=>mk-on'."]],
+       []],
+      [39,"MODIFY","Intermediate","ABAP EML","Execute Custom Action via EML","Execute action approveTravel on TravelId '00000001' and capture RESULT DATA(lt_res).","Syntax: EXECUTE approveTravel FROM VALUE #( ( TravelId = '00000001' ) ) RESULT DATA(lt_res).",
+       "// Execute approveTravel action\n",
+       "MODIFY ENTITIES OF zi_travel\n  ENTITY Travel\n    EXECUTE approveTravel FROM VALUE #( ( TravelId = '00000001' ) )\n    RESULT DATA(lt_res)\n  FAILED DATA(lt_failed)\n  REPORTED DATA(lt_reported).",
+       [["execute\\s+approvetravel\\s+from\\s+value\\s*#","E184: Missing 'EXECUTE approveTravel FROM VALUE #(...)'."],["result\\s+data\\(","E185: Missing 'RESULT DATA(...)'."]],
+       []],
+      [40,"MODIFY","Advanced","ABAP EML","AUTOFILL CID in CREATE","Use CREATE AUTO FILL CID FIELDS ( AgencyId ) when creating a row without manually typing %cid.","AUTO FILL CID lets RAP generate %cid automatically.",
+       "MODIFY ENTITIES OF zi_travel\n  ENTITY Travel\n    // Use CREATE AUTO FILL CID\n  MAPPED DATA(lt_mapped).",
+       "MODIFY ENTITIES OF zi_travel\n  ENTITY Travel\n    CREATE AUTO FILL CID FIELDS ( AgencyId )\n    WITH VALUE #( ( AgencyId = '070001' ) )\n  MAPPED DATA(lt_mapped).",
+       [["create\\s+auto\\s+fill\\s+cid","E186: Use 'CREATE AUTO FILL CID'."]],
+       []],
+
+      // === 5. Save Sequence & Commit (41-50) ===
+      [41,"COMMIT","Beginner","ABAP EML","Commit Entities with Response","Trigger the Save Sequence for zi_travel and capture late failures in FAILED DATA(failed) and REPORTED DATA(reported).","Use COMMIT ENTITIES RESPONSE OF zi_travel FAILED DATA(failed) REPORTED DATA(reported).",
+       "// Write COMMIT ENTITIES with RESPONSE OF\n",
+       "COMMIT ENTITIES\n  RESPONSE OF zi_travel\n  FAILED DATA(failed)\n  REPORTED DATA(reported).",
+       [["commit\\s+entities","E187: Missing 'COMMIT ENTITIES'."],["response\\s+of\\s+zi_travel","E188: Missing 'RESPONSE OF zi_travel' to capture late errors."],["failed\\s+data\\(","E189: Missing 'FAILED DATA(...)'."],["reported\\s+data\\(","E190: Missing 'REPORTED DATA(...)'."]],
+       []],
+      [42,"COMMIT","Beginner","ABAP EML","Discard Buffer with ROLLBACK ENTITIES","Discard uncommitted changes in the RAP transactional buffer.","Just write ROLLBACK ENTITIES.",
+       "// Discard buffer\n",
+       "ROLLBACK ENTITIES.",
+       [["rollback\\s+entities\\s*\\.","E191: Write 'ROLLBACK ENTITIES.'."]],
+       []],
+      [43,"COMMIT","Beginner","ABAP EML","Check Late Validation Failures After Commit","After COMMIT ENTITIES, check IF failed IS NOT INITIAL and extract message text using ->if_message~get_text( ).","Loop at reported-travel and call ls_rep-%msg->if_message~get_text( ).",
+       "COMMIT ENTITIES RESPONSE OF zi_travel FAILED DATA(failed) REPORTED DATA(reported).\n// Check failed and read message text\n",
+       "COMMIT ENTITIES RESPONSE OF zi_travel FAILED DATA(failed) REPORTED DATA(reported).\nIF failed IS NOT INITIAL.\n  LOOP AT reported-travel INTO DATA(ls_rep).\n    DATA(lv_msg) = ls_rep-%msg->if_message~get_text( ).\n  ENDLOOP.\nENDIF.",
+       [["if\\s+failed\\s+is\\s+not\\s+initial","E192: Check 'IF failed IS NOT INITIAL'."],["->if_message~get_text","E193: Extract message text via '->if_message~get_text( )'."]],
+       []],
+      [44,"COMMIT","Intermediate","RAP BDEF","Enable Additional Save in Managed BDEF","Add 'with additional save' to managed BDEF for ZI_Travel so save_modified runs during Save Sequence.","Add 'with additional save' in the entity header.",
+       "managed implementation in class zbp_i_travel unique;\ndefine behavior for ZI_Travel alias Travel\npersistent table ztravel\n// Enable additional save\n{\n  create;\n}",
+       "managed implementation in class zbp_i_travel unique;\ndefine behavior for ZI_Travel alias Travel\npersistent table ztravel\nwith additional save\n{\n  create;\n}",
+       [["with\\s+additional\\s+save","E194: Missing 'with additional save'."]],
+       []],
+      [45,"COMMIT","Intermediate","RAP BDEF","Enable Unmanaged Save in Managed BDEF","Use 'with unmanaged save' so RAP handles buffers/drafts while your saver handles DB persistence.","Replace persistent table save with 'with unmanaged save'.",
+       "managed implementation in class zbp_i_travel unique;\ndefine behavior for ZI_Travel alias Travel\n// Use unmanaged save\n{\n  create;\n}",
+       "managed implementation in class zbp_i_travel unique;\ndefine behavior for ZI_Travel alias Travel\nwith unmanaged save\n{\n  create;\n}",
+       [["with\\s+unmanaged\\s+save","E195: Missing 'with unmanaged save'."]],
+       []],
+      [46,"COMMIT","Intermediate","ABAP RAP","Implement save_modified for New Rows","Inside METHOD save_modified, check IF create-travel IS NOT INITIAL and insert or log created rows.","Check 'IF create-travel IS NOT INITIAL.' inside save_modified.",
+       "METHOD save_modified.\n  // Handle newly created Travel rows\nENDMETHOD.",
+       "METHOD save_modified.\n  IF create-travel IS NOT INITIAL.\n    INSERT ztravel_log FROM TABLE @( VALUE #( FOR row IN create-travel ( travel_id = row-TravelId ) ) ).\n  ENDIF.\nENDMETHOD.",
+       [["method\\s+save_modified\\.","E196: Must be inside 'METHOD save_modified.'."],["create-travel\\s+is\\s+not\\s+initial","E197: Check 'IF create-travel IS NOT INITIAL'."]],
+       [["commit\\s+entities","E198: Illegal — COMMIT ENTITIES cannot be called inside save_modified!"]]],
+      [47,"COMMIT","Intermediate","ABAP EML","Commit Multiple BOs in One Statement","Commit and capture RESPONSE OF zi_travel AND RESPONSE OF zi_booking in one COMMIT ENTITIES statement.","List two RESPONSE OF blocks before the period.",
+       "COMMIT ENTITIES\n  RESPONSE OF zi_travel FAILED DATA(f1) REPORTED DATA(r1)\n  // Add zi_booking response\n.",
+       "COMMIT ENTITIES\n  RESPONSE OF zi_travel FAILED DATA(f1) REPORTED DATA(r1)\n  RESPONSE OF zi_booking FAILED DATA(f2) REPORTED DATA(r2).",
+       [["response\\s+of\\s+zi_travel","E199: Missing RESPONSE OF zi_travel."],["response\\s+of\\s+zi_booking","E200: Missing RESPONSE OF zi_booking."]],
+       []],
+      [48,"COMMIT","Advanced","ABAP EML","Simulate Commit Without Saving (IN SIMULATION MODE)","Run COMMIT ENTITIES IN SIMULATION MODE to test validations without actually persisting to the DB.","Add IN SIMULATION MODE after COMMIT ENTITIES.",
+       "// Test save validations in simulation mode\n",
+       "COMMIT ENTITIES IN SIMULATION MODE\n  RESPONSE OF zi_travel\n  FAILED DATA(lt_failed)\n  REPORTED DATA(lt_reported).",
+       [["commit\\s+entities\\s+in\\s+simulation\\s+mode","E201: Missing 'COMMIT ENTITIES IN SIMULATION MODE'."]],
+       []],
+      [49,"COMMIT","Advanced","ABAP EML","Convert Temporary Key After Late Numbering","Use CONVERT KEY OF zi_travel FROM ls_mapped-%pid TO FINAL(ls_key) after commit to resolve late-numbered keys.","Syntax: CONVERT KEY OF zi_travel FROM ... TO ...",
+       "// Convert temp PID key to final key\n",
+       "CONVERT KEY OF zi_travel\n  FROM ls_mapped-%pid\n  TO FINAL(ls_final_key).",
+       [["convert\\s+key\\s+of\\s+zi_travel","E202: Missing 'CONVERT KEY OF zi_travel'."]],
+       []],
+      [50,"COMMIT","Advanced","ABAP RAP","Detect Illegal COMMIT Inside Behavior Pool","Fix this broken validation method by removing the illegal statement that causes a BEHAVIOR_ILLEGAL_STATEMENT dump.","Never call COMMIT ENTITIES inside a validation/determination!",
+       "METHOD validateAgency.\n  READ ENTITIES OF zi_travel IN LOCAL MODE ENTITY Travel FIELDS ( AgencyId ) WITH CORRESPONDING #( keys ) RESULT DATA(lt_t).\n  COMMIT ENTITIES.\nENDMETHOD.",
+       "METHOD validateAgency.\n  READ ENTITIES OF zi_travel IN LOCAL MODE ENTITY Travel FIELDS ( AgencyId ) WITH CORRESPONDING #( keys ) RESULT DATA(lt_t).\nENDMETHOD.",
+       [["read\\s+entities\\s+of\\s+zi_travel\\s+in\\s+local\\s+mode","E203: Keep the READ ENTITIES statement."]],
+       [["commit\\s+entities","E301 [BEHAVIOR_ILLEGAL_STATEMENT]: Remove COMMIT ENTITIES from inside the Behavior Pool method!"]]],
+
+      // === 6. Determinations & Validations (51-60) ===
+      [51,"LOGIC","Beginner","RAP BDEF","Define Determination on Create","In the BDEF, declare a determination setInitialStatus triggered on modify when a Travel is created.","Syntax: determination setInitialStatus on modify { create; }",
+       "define behavior for ZI_Travel alias Travel {\n  create; update; delete;\n  // Add determination\n}",
+       "define behavior for ZI_Travel alias Travel {\n  create; update; delete;\n  determination setInitialStatus on modify { create; }\n}",
+       [["determination\\s+setinitialstatus\\s+on\\s+modify\\s*\\{\\s*create\\s*;\\s*\\}","E204: Missing 'determination setInitialStatus on modify { create; }'."]],
+       []],
+      [52,"LOGIC","Beginner","RAP BDEF","Define Determination on Field Change","Declare determination calcTotalPrice triggered on modify whenever field BookingFee or CurrencyCode changes.","Syntax: determination calcTotalPrice on modify { field BookingFee, CurrencyCode; }",
+       "define behavior for ZI_Travel alias Travel {\n  // Trigger calcTotalPrice when BookingFee or CurrencyCode changes\n}",
+       "define behavior for ZI_Travel alias Travel {\n  determination calcTotalPrice on modify { field BookingFee, CurrencyCode; }\n}",
+       [["determination\\s+calctotalprice\\s+on\\s+modify\\s*\\{[^}]*field\\s+bookingfee\\s*,\\s*currencycode","E205: Missing 'determination calcTotalPrice on modify { field BookingFee, CurrencyCode; }'."]],
+       []],
+      [53,"LOGIC","Beginner","RAP BDEF","Define Validation on Save","Declare validation validateDates triggered on save for create, update, and fields BeginDate, EndDate.","Syntax: validation validateDates on save { create; update; field BeginDate, EndDate; }",
+       "define behavior for ZI_Travel alias Travel {\n  // Add validation validateDates\n}",
+       "define behavior for ZI_Travel alias Travel {\n  validation validateDates on save { create; update; field BeginDate, EndDate; }\n}",
+       [["validation\\s+validatedates\\s+on\\s+save\\s*\\{[^}]*create\\s*;[^}]*update\\s*;","E206: Missing 'validation validateDates on save { create; update; ... }'."]],
+       []],
+      [54,"LOGIC","Intermediate","ABAP RAP","Block Save by Appending to FAILED","Inside validateDates, if EndDate < BeginDate, append %tky to failed-travel.","Use APPEND VALUE #( %tky = ls_row-%tky ) TO failed-travel.",
+       "METHOD validateDates.\n  LOOP AT lt_data INTO DATA(ls_row).\n    IF ls_row-EndDate < ls_row-BeginDate.\n      // Block DB Save here\n    ENDIF.\n  ENDLOOP.\nENDMETHOD.",
+       "METHOD validateDates.\n  LOOP AT lt_data INTO DATA(ls_row).\n    IF ls_row-EndDate < ls_row-BeginDate.\n      APPEND VALUE #( %tky = ls_row-%tky ) TO failed-travel.\n    ENDIF.\n  ENDLOOP.\nENDMETHOD.",
+       [["append\\s+value\\s*#\\([^)]*%tky\\s*=\\s*ls_row-%tky[^)]*\\)\\s*to\\s+failed-travel","E207: Append %tky to failed-travel to abort the save."]],
+       []],
+      [55,"LOGIC","Intermediate","ABAP RAP","Send Error Message & Highlight Field in REPORTED","Append a message to reported-travel using new_message_with_text and set %element-EndDate = if_abap_behv=>mk-on.","Include %msg = new_message_with_text(...) and %element-EndDate = if_abap_behv=>mk-on.",
+       "APPEND VALUE #( %tky = ls_row-%tky ) TO failed-travel.\n// Append error message + highlight EndDate\n",
+       "APPEND VALUE #( %tky = ls_row-%tky ) TO failed-travel.\nAPPEND VALUE #( %tky = ls_row-%tky\n                %msg = new_message_with_text( severity = if_abap_behv_message=>severity-error text = 'Invalid dates' )\n                %element-EndDate = if_abap_behv=>mk-on ) TO reported-travel.",
+       [["to\\s+reported-travel","E208: Append message to 'reported-travel'."],["%msg\\s*=\\s*new_message_with_text","E209: Set '%msg = new_message_with_text(...)'."],["%element-enddate\\s*=\\s*if_abap_behv=>mk-on","E210: Highlight field with '%element-EndDate = if_abap_behv=>mk-on'."]],
+       []],
+      [56,"LOGIC","Intermediate","ABAP RAP","Filter Empty Initial Values in Determination","Inside setInitialStatus, read OverallStatus and skip rows where OverallStatus IS NOT INITIAL before updating.","Avoid infinite determination loops by skipping rows already initialized.",
+       "METHOD setInitialStatus.\n  READ ENTITIES OF zi_travel IN LOCAL MODE ENTITY Travel FIELDS ( OverallStatus ) WITH CORRESPONDING #( keys ) RESULT DATA(lt_t).\n  // Delete rows where OverallStatus IS NOT INITIAL, then MODIFY\nENDMETHOD.",
+       "METHOD setInitialStatus.\n  READ ENTITIES OF zi_travel IN LOCAL MODE ENTITY Travel FIELDS ( OverallStatus ) WITH CORRESPONDING #( keys ) RESULT DATA(lt_t).\n  DELETE lt_t WHERE OverallStatus IS NOT INITIAL.\n  IF lt_t IS NOT INITIAL.\n    MODIFY ENTITIES OF zi_travel IN LOCAL MODE ENTITY Travel UPDATE FIELDS ( OverallStatus ) WITH VALUE #( FOR row IN lt_t ( %tky = row-%tky OverallStatus = 'O' ) ).\n  ENDIF.\nENDMETHOD.",
+       [["delete\\s+lt_t\\s+where\\s+overallstatus\\s+is\\s+not\\s+initial","E211: Filter out rows where OverallStatus IS NOT INITIAL."],["modify\\s+entities\\s+of\\s+zi_travel\\s+in\\s+local\\s+mode","E212: Update remaining rows with MODIFY ENTITIES ... IN LOCAL MODE."]],
+       []],
+      [57,"LOGIC","Intermediate","RAP BDEF","Add Draft Prepare Action & Validation","For a draft-enabled BDEF, include validation validateDates inside 'draft determine action Prepare'.","Syntax: draft determine action Prepare { validation validateDates; }",
+       "define behavior for ZI_Travel alias Travel\nwith draft\n{\n  validation validateDates on save { create; update; }\n  // Add draft determine action Prepare\n}",
+       "define behavior for ZI_Travel alias Travel\nwith draft\n{\n  validation validateDates on save { create; update; }\n  draft determine action Prepare { validation validateDates; }\n}",
+       [["draft\\s+determine\\s+action\\s+prepare\\s*\\{[^}]*validation\\s+validatedates\\s*;","E213: Include 'validation validateDates;' inside 'draft determine action Prepare'."]],
+       []],
+      [58,"LOGIC","Intermediate","RAP BDEF","Define Side Effects for Instant UI Refresh","Add a 'side effects' block so changing BookingFee refreshes TotalPrice on Fiori UI automatically.","Syntax: side effects { field BookingFee affects field TotalPrice; }",
+       "define behavior for ZI_Travel alias Travel {\n  determination calcTotalPrice on modify { field BookingFee; }\n  // Add side effects\n}",
+       "define behavior for ZI_Travel alias Travel {\n  determination calcTotalPrice on modify { field BookingFee; }\n  side effects { field BookingFee affects field TotalPrice; }\n}",
+       [["side\\s+effects\\s*\\{[^}]*field\\s+bookingfee\\s+affects\\s+field\\s+totalprice\\s*;","E214: Missing 'side effects { field BookingFee affects field TotalPrice; }'."]],
+       []],
+      [59,"LOGIC","Advanced","RAP BDEF","Define Determination on Save","Declare a determination assignReference on save triggered only when a Travel is created.","Syntax: determination assignReference on save { create; }",
+       "define behavior for ZI_Travel alias Travel {\n  // Determination on save\n}",
+       "define behavior for ZI_Travel alias Travel {\n  determination assignReference on save { create; }\n}",
+       [["determination\\s+assignreference\\s+on\\s+save\\s*\\{\\s*create\\s*;\\s*\\}","E215: Missing 'determination assignReference on save { create; }'."]],
+       []],
+      [60,"LOGIC","Advanced","ABAP RAP","Clear State Area Messages for Draft Validation","Before appending new validation errors to reported-travel, append a %state_area clear entry for key-%tky so old draft errors disappear when fixed.","Append VALUE #( %tky = ls_row-%tky %state_area = 'VALIDATE_DATES' ) TO reported-travel.",
+       "LOOP AT lt_data INTO DATA(ls_row).\n  // Clear previous state_area first\nENDLOOP.",
+       "LOOP AT lt_data INTO DATA(ls_row).\n  APPEND VALUE #( %tky = ls_row-%tky %state_area = 'VALIDATE_DATES' ) TO reported-travel.\nENDLOOP.",
+       [["%state_area\\s*=","E216: Append %state_area entry to reported-travel to clear stale draft messages."]],
+       []],
+
+      // === 7. Actions, Features & Numbering (61-70) ===
+      [61,"ACTION","Beginner","RAP BDEF","Define Instance Action Returning $self","Define an instance action named acceptTravel returning 'result [1] $self;'.","Syntax: action acceptTravel result [1] $self;",
+       "define behavior for ZI_Travel alias Travel {\n  // Define action acceptTravel\n}",
+       "define behavior for ZI_Travel alias Travel {\n  action acceptTravel result [1] $self;\n}",
+       [["action\\s+accepttravel\\s+result\\s*\\[\\s*1\\s*\\]\\s*\\$self\\s*;","E217: Missing 'action acceptTravel result [1] $self;'."]],
+       []],
+      [62,"ACTION","Intermediate","ABAP RAP","Implement Action Method Returning Result","Inside METHOD acceptTravel, update OverallStatus = 'A', read updated rows, and fill RESULT table.","Action result requires ( %tky = row-%tky %param = row ).",
+       "METHOD acceptTravel.\n  MODIFY ENTITIES OF zi_travel IN LOCAL MODE ENTITY Travel UPDATE FIELDS ( OverallStatus ) WITH VALUE #( FOR key IN keys ( %tky = key-%tky OverallStatus = 'A' ) ).\n  READ ENTITIES OF zi_travel IN LOCAL MODE ENTITY Travel ALL FIELDS WITH CORRESPONDING #( keys ) RESULT DATA(lt_t).\n  // Fill result\nENDMETHOD.",
+       "METHOD acceptTravel.\n  MODIFY ENTITIES OF zi_travel IN LOCAL MODE ENTITY Travel UPDATE FIELDS ( OverallStatus ) WITH VALUE #( FOR key IN keys ( %tky = key-%tky OverallStatus = 'A' ) ).\n  READ ENTITIES OF zi_travel IN LOCAL MODE ENTITY Travel ALL FIELDS WITH CORRESPONDING #( keys ) RESULT DATA(lt_t).\n  result = VALUE #( FOR row IN lt_t ( %tky = row-%tky %param = row ) ).\nENDMETHOD.",
+       [["result\\s*=\\s*value\\s*#\\([^)]*%param\\s*=","E218: Populate 'result = VALUE #( FOR row IN lt_t ( %tky = row-%tky %param = row ) ).'"]],
+       []],
+      [63,"ACTION","Intermediate","RAP BDEF","Define Action with Input Parameter","Define action deductDiscount accepting abstract entity ZD_DiscountParam and returning result [1] $self.","Syntax: action deductDiscount parameter ZD_DiscountParam result [1] $self;",
+       "define behavior for ZI_Travel alias Travel {\n  // Add parameterized action\n}",
+       "define behavior for ZI_Travel alias Travel {\n  action deductDiscount parameter ZD_DiscountParam result [1] $self;\n}",
+       [["action\\s+deductdiscount\\s+parameter\\s+zd_discountparam\\s+result\\s*\\[\\s*1\\s*\\]\\s*\\$self\\s*;","E219: Missing 'action deductDiscount parameter ZD_DiscountParam result [1] $self;'."]],
+       []],
+      [64,"ACTION","Intermediate","RAP BDEF","Define Static Factory Action","Define a static action createFromTemplate in the BDEF.","Prefix with 'static action'.",
+       "define behavior for ZI_Travel alias Travel {\n  // Static action\n}",
+       "define behavior for ZI_Travel alias Travel {\n  static action createFromTemplate;\n}",
+       [["static\\s+action\\s+createfromtemplate\\s*;","E220: Missing 'static action createFromTemplate;'."]],
+       []],
+      [65,"ACTION","Intermediate","RAP BDEF","Enable Dynamic Instance Feature Control","Mark action acceptTravel and update with '( features : instance )' in the BDEF.","Syntax: action ( features : instance ) acceptTravel result [1] $self;",
+       "define behavior for ZI_Travel alias Travel {\n  // Make update and acceptTravel use instance features\n}",
+       "define behavior for ZI_Travel alias Travel {\n  update ( features : instance );\n  action ( features : instance ) acceptTravel result [1] $self;\n}",
+       [["features\\s*:\\s*instance","E221: Missing '( features : instance )'."]],
+       []],
+      [66,"ACTION","Intermediate","ABAP RAP","Implement get_instance_features","Disable action acceptTravel (if_abap_behv=>fc-o-disabled) when OverallStatus = 'A' inside get_instance_features.","Set %action-acceptTravel = COND #( WHEN ls-OverallStatus = 'A' THEN if_abap_behv=>fc-o-disabled ELSE if_abap_behv=>fc-o-enabled ).",
+       "METHOD get_instance_features.\n  LOOP AT lt_t INTO DATA(ls_t).\n    APPEND VALUE #( %tky = ls_t-%tky\n                    // Disable acceptTravel if already 'A'\n                  ) TO result.\n  ENDLOOP.\nENDMETHOD.",
+       "METHOD get_instance_features.\n  LOOP AT lt_t INTO DATA(ls_t).\n    APPEND VALUE #( %tky = ls_t-%tky\n                    %action-acceptTravel = COND #( WHEN ls_t-OverallStatus = 'A' THEN if_abap_behv=>fc-o-disabled ELSE if_abap_behv=>fc-o-enabled ) ) TO result.\n  ENDLOOP.\nENDMETHOD.",
+       [["%action-accepttravel","E222: Set '%action-acceptTravel'."],["if_abap_behv=>fc-o-disabled","E223: Use 'if_abap_behv=>fc-o-disabled'."]],
+       []],
+      [67,"ACTION","Beginner","RAP BDEF","Use Managed UUID Numbering","Enable automatic UUID generation on field ( numbering : managed ) TravelUuid in the BDEF.","Syntax: field ( numbering : managed, readonly ) TravelUuid;",
+       "define behavior for ZI_Travel alias Travel persistent table ztravel {\n  create;\n  // Auto-generate UUID key\n}",
+       "define behavior for ZI_Travel alias Travel persistent table ztravel {\n  create;\n  field ( numbering : managed, readonly ) TravelUuid;\n}",
+       [["numbering\\s*:\\s*managed","E224: Missing 'numbering : managed' on TravelUuid."]],
+       []],
+      [68,"ACTION","Intermediate","RAP BDEF","Enable Early Numbering in BDEF","Declare 'early numbering;' in the entity header of ZI_Travel.","Add 'early numbering;' inside the header before {.",
+       "define behavior for ZI_Travel alias Travel\npersistent table ztravel\n// Enable early numbering\n{\n  create;\n}",
+       "define behavior for ZI_Travel alias Travel\npersistent table ztravel\nearly numbering\n{\n  create;\n}",
+       [["early\\s+numbering","E225: Missing 'early numbering'."]],
+       []],
+      [69,"ACTION","Advanced","RAP BDEF","Enable Late Numbering in BDEF","Declare 'late numbering;' in strict(2) BDEF for gap-free number assignment during save.","Add 'late numbering;' in entity header.",
+       "define behavior for ZI_Travel alias Travel\npersistent table ztravel\n// Enable late numbering\n{\n  create;\n}",
+       "define behavior for ZI_Travel alias Travel\npersistent table ztravel\nlate numbering\n{\n  create;\n}",
+       [["late\\s+numbering","E226: Missing 'late numbering'."]],
+       []],
+      [70,"ACTION","Advanced","ABAP RAP","Implement adjust_numbers for Late Numbering","Inside METHOD adjust_numbers, assign TravelId and map %pid -> TravelId into mapped-travel.","Loop at mapped-travel ASSIGNING FIELD-SYMBOL(<ls_map>) and set <ls_map>-TravelId.",
+       "METHOD adjust_numbers.\n  // Assign final TravelId for each row in mapped-travel\nENDMETHOD.",
+       "METHOD adjust_numbers.\n  LOOP AT mapped-travel ASSIGNING FIELD-SYMBOL(<ls_map>) WHERE TravelId IS INITIAL.\n    <ls_map>-TravelId = '00000100'.\n  ENDLOOP.\nENDMETHOD.",
+       [["method\\s+adjust_numbers\\.","E227: Must be inside METHOD adjust_numbers."],["mapped-travel","E228: Populate keys in 'mapped-travel'."]],
+       []],
+
+      // === 8. Unmanaged & Drafts (71-80) ===
+      [71,"UNMANAGED","Beginner","RAP BDEF","Create Unmanaged Behavior Definition","Define an unmanaged BDEF for ZI_SalesOrder implemented in zbp_i_salesorder with lock master and create; update; delete;. ","Use 'unmanaged implementation in class zbp_i_salesorder unique;' without persistent table.",
+       "// Unmanaged BDEF\n",
+       "unmanaged implementation in class zbp_i_salesorder unique;\nstrict ( 2 );\n\ndefine behavior for ZI_SalesOrder alias SalesOrder\nlock master\n{\n  create;\n  update;\n  delete;\n}",
+       [["unmanaged\\s+implementation\\s+in\\s+class\\s+zbp_i_salesorder\\s+unique\\s*;","E229: Missing 'unmanaged implementation in class zbp_i_salesorder unique;'."],["lock\\s+master","E230: Missing 'lock master'."]],
+       [["persistent\\s+table","E231: Unmanaged BDEFs do NOT use 'persistent table'."]]],
+      [72,"UNMANAGED","Intermediate","ABAP RAP","Declare Unmanaged CREATE Handler Method","Declare method 'create FOR MODIFY IMPORTING entities FOR CREATE SalesOrder.' in the local handler class.","Use FOR MODIFY IMPORTING entities FOR CREATE SalesOrder.",
+       "CLASS lhc_salesorder DEFINITION INHERITING FROM cl_abap_behavior_handler.\n  PRIVATE SECTION.\n    // Declare create method\nENDCLASS.",
+       "CLASS lhc_salesorder DEFINITION INHERITING FROM cl_abap_behavior_handler.\n  PRIVATE SECTION.\n    METHODS create FOR MODIFY IMPORTING entities FOR CREATE SalesOrder.\nENDCLASS.",
+       [["methods\\s+create\\s+for\\s+modify\\s+importing\\s+entities\\s+for\\s+create\\s+salesorder\\s*\\.","E232: Missing 'METHODS create FOR MODIFY IMPORTING entities FOR CREATE SalesOrder.'."]],
+       []],
+      [73,"UNMANAGED","Intermediate","ABAP RAP","Map %cid to Assigned Key in Unmanaged CREATE","Inside unmanaged METHOD create, append ( %cid = ls_entity-%cid SalesOrderId = lv_id ) to mapped-salesorder.","Always fill mapped-salesorder with %cid -> key in unmanaged CREATE!",
+       "METHOD create.\n  LOOP AT entities INTO DATA(ls_entity).\n    DATA(lv_id) = '0000000010'.\n    // Append %cid mapping to mapped-salesorder\n  ENDLOOP.\nENDMETHOD.",
+       "METHOD create.\n  LOOP AT entities INTO DATA(ls_entity).\n    DATA(lv_id) = '0000000010'.\n    APPEND VALUE #( %cid = ls_entity-%cid SalesOrderId = lv_id ) TO mapped-salesorder.\n  ENDLOOP.\nENDMETHOD.",
+       [["to\\s+mapped-salesorder","E233: Append %cid mapping to 'mapped-salesorder'."],["%cid\\s*=\\s*ls_entity-%cid","E234: Map '%cid = ls_entity-%cid'."]],
+       []],
+      [74,"UNMANAGED","Intermediate","ABAP RAP","Declare Unmanaged UPDATE & DELETE Handlers","Declare both update and delete handler methods for SalesOrder.","Use FOR UPDATE SalesOrder and FOR DELETE SalesOrder.",
+       "CLASS lhc_salesorder DEFINITION INHERITING FROM cl_abap_behavior_handler.\n  PRIVATE SECTION.\n    // Declare update and delete\nENDCLASS.",
+       "CLASS lhc_salesorder DEFINITION INHERITING FROM cl_abap_behavior_handler.\n  PRIVATE SECTION.\n    METHODS update FOR MODIFY IMPORTING entities FOR UPDATE SalesOrder.\n    METHODS delete FOR MODIFY IMPORTING keys FOR DELETE SalesOrder.\nENDCLASS.",
+       [["methods\\s+update\\s+for\\s+modify\\s+importing\\s+entities\\s+for\\s+update\\s+salesorder","E235: Missing update method signature."],["methods\\s+delete\\s+for\\s+modify\\s+importing\\s+keys\\s+for\\s+delete\\s+salesorder","E236: Missing delete method signature."]],
+       []],
+      [75,"UNMANAGED","Intermediate","ABAP RAP","Declare Unmanaged LOCK & READ Handlers","Declare methods read (FOR READ) and lock (FOR LOCK) for SalesOrder.","Syntax: METHODS read FOR READ ...; METHODS lock FOR LOCK ...",
+       "CLASS lhc_salesorder DEFINITION INHERITING FROM cl_abap_behavior_handler.\n  PRIVATE SECTION.\n    // Declare read and lock\nENDCLASS.",
+       "CLASS lhc_salesorder DEFINITION INHERITING FROM cl_abap_behavior_handler.\n  PRIVATE SECTION.\n    METHODS read FOR READ IMPORTING keys FOR READ SalesOrder RESULT result.\n    METHODS lock FOR LOCK IMPORTING keys FOR LOCK SalesOrder.\nENDCLASS.",
+       [["for\\s+read\\s+importing\\s+keys\\s+for\\s+read\\s+salesorder","E237: Missing FOR READ method."],["for\\s+lock\\s+importing\\s+keys\\s+for\\s+lock\\s+salesorder","E238: Missing FOR LOCK method."]],
+       []],
+      [76,"UNMANAGED","Intermediate","ABAP RAP","Implement Saver Class save() Method","Create local saver class lsc_zi_salesorder inheriting from cl_abap_behavior_saver and call legacy BAPI / buffer save inside save.","Inherits from cl_abap_behavior_saver and redefines save.",
+       "CLASS lsc_zi_salesorder DEFINITION INHERITING FROM cl_abap_behavior_saver.\n  PROTECTED SECTION.\n    // Redefine save\nENDCLASS.",
+       "CLASS lsc_zi_salesorder DEFINITION INHERITING FROM cl_abap_behavior_saver.\n  PROTECTED SECTION.\n    METHODS save REDEFINITION.\nENDCLASS.",
+       [["inheriting\\s+from\\s+cl_abap_behavior_saver","E239: Saver must inherit from cl_abap_behavior_saver."],["methods\\s+save\\s+redefinition","E240: Redefine 'METHODS save REDEFINITION.'."]],
+       []],
+      [77,"UNMANAGED","Beginner","RAP BDEF","Enable Draft Handling in Managed BDEF","Add 'with draft;', 'draft table ztravel_d', and draft actions (Edit, Activate, Discard, Resume, Prepare) to ZI_Travel.","Draft BDEF needs with draft; + draft table + draft actions.",
+       "managed implementation in class zbp_i_travel unique;\ndefine behavior for ZI_Travel alias Travel\npersistent table ztravel\n// Enable draft + draft table + draft actions\n{\n  create; update; delete;\n}",
+       "managed implementation in class zbp_i_travel unique;\ndefine behavior for ZI_Travel alias Travel\npersistent table ztravel\ndraft table ztravel_d\nwith draft;\n{\n  create; update; delete;\n  draft action Edit;\n  draft action Activate optimized;\n  draft action Discard;\n  draft action Resume;\n  draft determine action Prepare;\n}",
+       [["with\\s+draft","E241: Missing 'with draft'."],["draft\\s+table\\s+ztravel_d","E242: Missing 'draft table ztravel_d'."],["draft\\s+action\\s+edit","E243: Missing 'draft action Edit;'."],["draft\\s+action\\s+activate","E244: Missing 'draft action Activate'."]],
+       []],
+      [78,"UNMANAGED","Beginner","RAP BDEF","Expose Draft Actions in Projection BDEF","Add 'use etag;' and 'use action Edit/Activate/Discard/Resume/Prepare;' in projection ZC_Travel.","Projection BDEF uses 'use action Edit;' etc.",
+       "projection;\ndefine behavior for ZC_Travel alias Travel\n// Expose draft actions\n{\n  use create; use update; use delete;\n}",
+       "projection;\ndefine behavior for ZC_Travel alias Travel\nuse etag;\n{\n  use create; use update; use delete;\n  use action Edit;\n  use action Activate;\n  use action Discard;\n  use action Resume;\n  use action Prepare;\n}",
+       [["use\\s+action\\s+edit\\s*;","E245: Missing 'use action Edit;'."],["use\\s+action\\s+activate\\s*;","E246: Missing 'use action Activate;'."]],
+       []],
+      [79,"UNMANAGED","Intermediate","RAP BDEF","Set Total ETag for Drafts","Add 'total etag LastChangedAt' in the base BDEF alongside 'etag master LocalLastChangedAt'.","Draft-enabled root entities use 'total etag' for active/draft comparison.",
+       "define behavior for ZI_Travel alias Travel\npersistent table ztravel\ndraft table ztravel_d\nwith draft\nlock master\n// Add total etag & etag master\n{\n  create;\n}",
+       "define behavior for ZI_Travel alias Travel\npersistent table ztravel\ndraft table ztravel_d\nwith draft\nlock master\ntotal etag LastChangedAt\netag master LocalLastChangedAt\n{\n  create;\n}",
+       [["total\\s+etag\\s+lastchangedat","E247: Missing 'total etag LastChangedAt'."],["etag\\s+master\\s+locallastchangedat","E248: Missing 'etag master LocalLastChangedAt'."]],
+       []],
+      [80,"UNMANAGED","Advanced","ABAP EML","Pass %is_draft Flag in EML","Read a draft instance of TravelId '00000001' by setting %is_draft = if_abap_behv=>mk-on.","%is_draft = if_abap_behv=>mk-on targets the draft table instead of active DB.",
+       "READ ENTITIES OF zi_travel\n  ENTITY Travel\n    ALL FIELDS WITH VALUE #( ( TravelId = '00000001'\n                               // Target draft instance\n                             ) )\n  RESULT DATA(lt_draft).",
+       "READ ENTITIES OF zi_travel\n  ENTITY Travel\n    ALL FIELDS WITH VALUE #( ( TravelId = '00000001'\n                               %is_draft = if_abap_behv=>mk-on ) )\n  RESULT DATA(lt_draft).",
+       [["%is_draft\\s*=\\s*if_abap_behv=>mk-on","E249: Set '%is_draft = if_abap_behv=>mk-on' to read draft rows."]],
+       []],
+
+      // === 9. DCL, Auth & Events (81-90) ===
+      [81,"AUTH","Beginner","DCL","Create DCL Role Using PFCG Authorization","Create Access Control role ZI_Travel granting select where AgencyId matches PFCG object Z_AGENCY (field ZAGENCY_ID, ACTVT = '03').","Use 'grant select on ZI_Travel where ( AgencyId ) = aspect pfcg_auth( Z_AGENCY, ZAGENCY_ID, ACTVT = ''03'' );'.",
+       "@MappingRole: true\ndefine role ZI_Travel {\n  // Grant select with pfcg_auth\n}",
+       "@MappingRole: true\ndefine role ZI_Travel {\n  grant select on ZI_Travel\n    where ( AgencyId ) = aspect pfcg_auth( Z_AGENCY, ZAGENCY_ID, ACTVT = '03' );\n}",
+       [["grant\\s+select\\s+on\\s+zi_travel","E250: Missing 'grant select on ZI_Travel'."],["aspect\\s+pfcg_auth\\s*\\(\\s*z_agency","E251: Use 'aspect pfcg_auth( Z_AGENCY, ... )'."]],
+       []],
+      [82,"AUTH","Beginner","DCL","Restrict Read Access to Current User","Grant select on ZI_Travel where CreatedBy equals the logged-in user (aspect user).","Syntax: where CreatedBy = aspect user;",
+       "@MappingRole: true\ndefine role ZI_Travel {\n  grant select on ZI_Travel\n    // Restrict to logged-in user\n}",
+       "@MappingRole: true\ndefine role ZI_Travel {\n  grant select on ZI_Travel\n    where CreatedBy = aspect user;\n}",
+       [["createdby\\s*=\\s*aspect\\s+user\\s*;","E252: Missing 'CreatedBy = aspect user;'."]],
+       []],
+      [83,"AUTH","Beginner","DCL","Inherit DCL Conditions in Projection View","Create DCL role ZC_Travel inheriting conditions from entity ZI_Travel.","Syntax: where inheriting conditions from entity ZI_Travel;",
+       "@MappingRole: true\ndefine role ZC_Travel {\n  grant select on ZC_Travel\n    // Inherit from ZI_Travel\n}",
+       "@MappingRole: true\ndefine role ZC_Travel {\n  grant select on ZC_Travel\n    where inheriting conditions from entity ZI_Travel;\n}",
+       [["inheriting\\s+conditions\\s+from\\s+entity\\s+zi_travel\\s*;","E253: Missing 'inheriting conditions from entity ZI_Travel;'."]],
+       []],
+      [84,"AUTH","Beginner","RAP BDEF","Declare Global & Instance Authorization in BDEF","Configure ZI_Travel with 'authorization master ( instance, global )' and ZI_Booking with 'authorization dependent by _Travel'.","Place authorization in the entity header (before '{'): root uses master; child uses dependent by.",
+       "define behavior for ZI_Travel alias Travel\n// Master auth goes in header\n{\n  create;\n}\ndefine behavior for ZI_Booking alias Booking\n// Dependent auth goes in header\n{\n  update;\n}",
+       "define behavior for ZI_Travel alias Travel\nauthorization master ( instance, global )\n{\n  create;\n}\ndefine behavior for ZI_Booking alias Booking\nauthorization dependent by _Travel\n{\n  update;\n}",
+       [["authorization\\s+master\\s*\\(\\s*instance\\s*,\\s*global\\s*\\)","E254: Missing 'authorization master ( instance, global )'."],["authorization\\s+dependent\\s+by\\s+_travel","E255: Child needs 'authorization dependent by _Travel'."]],
+       []],
+      [85,"AUTH","Intermediate","ABAP RAP","Implement Global Create Authorization","In METHOD get_global_authorizations, check AUTHORITY-CHECK OBJECT 'Z_AGENCY' ID 'ACTVT' FIELD '01' and set result-%create.","Use if_abap_behv=>auth-allowed / auth-unauthorized.",
+       "METHOD get_global_authorizations.\n  IF requested_authorizations-%create = if_abap_behv=>mk-on.\n    // Run AUTHORITY-CHECK and set result-%create\n  ENDIF.\nENDMETHOD.",
+       "METHOD get_global_authorizations.\n  IF requested_authorizations-%create = if_abap_behv=>mk-on.\n    AUTHORITY-CHECK OBJECT 'Z_AGENCY' ID 'ACTVT' FIELD '01'.\n    result-%create = COND #( WHEN sy-subrc = 0 THEN if_abap_behv=>auth-allowed ELSE if_abap_behv=>auth-unauthorized ).\n  ENDIF.\nENDMETHOD.",
+       [["authority-check\\s+object\\s+'z_agency'","E256: Missing AUTHORITY-CHECK OBJECT 'Z_AGENCY'."],["result-%create","E257: Assign 'result-%create'."],["if_abap_behv=>auth-allowed","E258: Use 'if_abap_behv=>auth-allowed'."]],
+       []],
+      [86,"AUTH","Intermediate","ABAP RAP","Implement Instance Update Authorization","In METHOD get_instance_authorizations, check AgencyId and set %update to auth-allowed or auth-unauthorized in result.","Loop through lt_travels and append to result.",
+       "METHOD get_instance_authorizations.\n  LOOP AT lt_travels INTO DATA(ls_t).\n    AUTHORITY-CHECK OBJECT 'Z_AGENCY' ID 'ZAGENCY_ID' FIELD ls_t-AgencyId ID 'ACTVT' FIELD '02'.\n    // Append %tky and %update to result\n  ENDLOOP.\nENDMETHOD.",
+       "METHOD get_instance_authorizations.\n  LOOP AT lt_travels INTO DATA(ls_t).\n    AUTHORITY-CHECK OBJECT 'Z_AGENCY' ID 'ZAGENCY_ID' FIELD ls_t-AgencyId ID 'ACTVT' FIELD '02'.\n    APPEND VALUE #( %tky = ls_t-%tky\n                    %update = COND #( WHEN sy-subrc = 0 THEN if_abap_behv=>auth-allowed ELSE if_abap_behv=>auth-unauthorized ) ) TO result.\n  ENDLOOP.\nENDMETHOD.",
+       [["%update\\s*=","E259: Set '%update' in result."],["to\\s+result","E260: Append authorization entry TO result."]],
+       []],
+      [87,"AUTH","Intermediate","RAP BDEF","Declare Business Event in BDEF","Add 'with additional save' and declare 'event TravelCreated parameter ZD_TravelEvt;' in ZI_Travel BDEF.","Events are declared with 'event <Name> parameter <AbstractEntity>;'.",
+       "define behavior for ZI_Travel alias Travel\npersistent table ztravel\n// Enable additional save and declare event\n{\n  create;\n}",
+       "define behavior for ZI_Travel alias Travel\npersistent table ztravel\nwith additional save\n{\n  create;\n  event TravelCreated parameter ZD_TravelEvt;\n}",
+       [["with\\s+additional\\s+save","E261: Raising events requires 'with additional save' in managed BO."],["event\\s+travelcreated\\s+parameter\\s+zd_travelevt\\s*;","E262: Missing 'event TravelCreated parameter ZD_TravelEvt;'."]],
+       []],
+      [88,"AUTH","Intermediate","ABAP RAP","Raise Business Event in save_modified","Inside save_modified, raise TravelCreated for newly created rows using RAISE ENTITY EVENT zi_travel~TravelCreated.","Syntax: RAISE ENTITY EVENT zi_travel~TravelCreated FROM VALUE #( ... ).",
+       "METHOD save_modified.\n  IF create-travel IS NOT INITIAL.\n    // Raise TravelCreated event\n  ENDIF.\nENDMETHOD.",
+       "METHOD save_modified.\n  IF create-travel IS NOT INITIAL.\n    RAISE ENTITY EVENT zi_travel~TravelCreated\n      FROM VALUE #( FOR row IN create-travel ( %key = row-%key %param = VALUE #( AgencyId = row-AgencyId ) ) ).\n  ENDIF.\nENDMETHOD.",
+       [["raise\\s+entity\\s+event\\s+zi_travel~travelcreated","E263: Missing 'RAISE ENTITY EVENT zi_travel~TravelCreated'."]],
+       []],
+      [89,"AUTH","Intermediate","ABAP RAP","Define Async Event Handler Global Class","Create the global event handler class header zcl_travel_evt_handler listening to events of zi_travel.","Use 'FOR EVENTS OF zi_travel'.",
+       "// Define global event handler class\n",
+       "CLASS zcl_travel_evt_handler DEFINITION PUBLIC ABSTRACT FINAL\n  FOR EVENTS OF zi_travel.\nENDCLASS.",
+       [["for\\s+events\\s+of\\s+zi_travel","E264: Global class must specify 'FOR EVENTS OF zi_travel'."]],
+       []],
+      [90,"AUTH","Intermediate","ABAP RAP","Implement Local Event Handler Method","Define local class inheriting from cl_abap_behavior_event_handler with method on_created FOR ENTITY EVENT it_events FOR Travel~TravelCreated.","Syntax: METHODS on_created FOR ENTITY EVENT it_events FOR Travel~TravelCreated.",
+       "CLASS lcl_handler DEFINITION INHERITING FROM cl_abap_behavior_event_handler.\n  PRIVATE SECTION.\n    // Declare event handler method\nENDCLASS.",
+       "CLASS lcl_handler DEFINITION INHERITING FROM cl_abap_behavior_event_handler.\n  PRIVATE SECTION.\n    METHODS on_created FOR ENTITY EVENT it_events FOR Travel~TravelCreated.\nENDCLASS.",
+       [["inheriting\\s+from\\s+cl_abap_behavior_event_handler","E265: Must inherit from cl_abap_behavior_event_handler."],["for\\s+entity\\s+event\\s+it_events\\s+for\\s+travel~travelcreated","E266: Missing 'FOR ENTITY EVENT it_events FOR Travel~TravelCreated'."]],
+       []],
+
+      // === 10. Clean Core, AMDP, ACDOCA/ACDOCU (91-100) ===
+      [91,"CLEANCORE","Beginner","CDS DDL","Define a CDS Table Function","Define table function ZI_Travel_TF returning client, travel_id, price_rank implemented by zcl_travel_amdp=>get_rank.","Use 'define table function ... returns { ... } implemented by method ...;'.",
+       "// Define CDS Table Function\n",
+       "define table function ZI_Travel_TF\nreturns {\n  client     : abap.clnt;\n  travel_id  : /dmo/travel_id;\n  price_rank : abap.int4;\n}\nimplemented by method zcl_travel_amdp=>get_rank;",
+       [["define\\s+table\\s+function\\s+zi_travel_tf","E267: Missing 'define table function ZI_Travel_TF'."],["client\\s*:\\s*abap\\.clnt\\s*;","E268: Client-dependent table function needs 'client : abap.clnt;'."],["implemented\\s+by\\s+method\\s+zcl_travel_amdp=>get_rank\\s*;","E269: Missing 'implemented by method zcl_travel_amdp=>get_rank;'."]],
+       []],
+      [92,"CLEANCORE","Intermediate","ABAP AMDP","Implement Read-Only AMDP Table Function","Implement get_rank BY DATABASE FUNCTION FOR HDB LANGUAGE SQLSCRIPT OPTIONS READ-ONLY USING ztravel filtering by SESSION_CONTEXT('CLIENT').","Include IF_AMDP_MARKER_HDB behavior and SESSION_CONTEXT('CLIENT').",
+       "METHOD get_rank BY DATABASE FUNCTION FOR HDB LANGUAGE SQLSCRIPT\n  // Add OPTIONS READ-ONLY USING ztravel and RETURN SELECT\nENDMETHOD.",
+       "METHOD get_rank BY DATABASE FUNCTION FOR HDB LANGUAGE SQLSCRIPT\n  OPTIONS READ-ONLY\n  USING ztravel.\n  RETURN SELECT client, travel_id, RANK() OVER ( ORDER BY total_price DESC ) AS price_rank\n    FROM ztravel\n   WHERE client = SESSION_CONTEXT('CLIENT');\nENDMETHOD.",
+       [["options\\s+read-only","E270: Always mark RAP AMDPs 'OPTIONS READ-ONLY'."],["session_context\\s*\\(\\s*'client'\\s*\\)","E271: Filter by \"SESSION_CONTEXT('CLIENT')\"."],["return\\s+select","E272: Table function must end with 'RETURN SELECT ...'."]],
+       []],
+      [93,"CLEANCORE","Beginner","ABAP Cloud","Fix Clean Core Violation on ACDOCA","This query selects directly from ACDOCA (blocked in ABAP Cloud). Rewrite it to use the C1-released CDS view I_JournalEntryItem.","Replace 'FROM acdoca' with 'FROM I_JournalEntryItem' using FiscalPeriod and AmountInCompanyCodeCurrency.",
+       "SELECT bukrs, gjahr, poper, SUM( hsl ) AS total\n  FROM acdoca\n WHERE rldnr = '0L'\n GROUP BY bukrs, gjahr, poper\n  INTO TABLE @DATA(lt_fi).",
+       "SELECT CompanyCode, FiscalYear, FiscalPeriod, SUM( AmountInCompanyCodeCurrency ) AS total\n  FROM I_JournalEntryItem\n WHERE Ledger = '0L'\n GROUP BY CompanyCode, FiscalYear, FiscalPeriod\n  INTO TABLE @DATA(lt_fi).",
+       [["from\\s+i_journalentryitem","E273: Query C1-released 'I_JournalEntryItem' instead of raw ACDOCA."],["amountincompanycodecurrency","E274: Use semantic field 'AmountInCompanyCodeCurrency'."]],
+       [["from\\s+acdoca","E201 [Clean Core Violation]: Direct SELECT on raw table ACDOCA is forbidden! Use I_JournalEntryItem."]]],
+      [94,"CLEANCORE","Intermediate","CDS DDL","Build Clean Core CDS Summary on I_JournalEntryItem","Create CDS view ZI_FI_Period_Sum selecting CompanyCode, FiscalYear, FiscalPeriod, and SUM( AmountInCompanyCodeCurrency ) from I_JournalEntryItem.","Use group by CompanyCode, FiscalYear, FiscalPeriod, CompanyCodeCurrency.",
+       "define view entity ZI_FI_Period_Sum\n  // Select from I_JournalEntryItem\n{\n  \n}",
+       "define view entity ZI_FI_Period_Sum\n  as select from I_JournalEntryItem\n{\n  key CompanyCode,\n  key FiscalYear,\n  key FiscalPeriod,\n      @Semantics.amount.currencyCode: 'CompanyCodeCurrency'\n      sum( AmountInCompanyCodeCurrency ) as TotalAmount,\n      CompanyCodeCurrency\n}\nwhere Ledger = '0L'\ngroup by CompanyCode, FiscalYear, FiscalPeriod, CompanyCodeCurrency",
+       [["as\\s+select\\s+from\\s+i_journalentryitem","E275: Must select from 'I_JournalEntryItem'."],["sum\\s*\\(\\s*amountincompanycodecurrency\\s*\\)","E276: Aggregate AmountInCompanyCodeCurrency with SUM()."],["group\\s+by","E277: Aggregate views require GROUP BY."]],
+       [["from\\s+acdoca","E201 [Clean Core Violation]: Do not select from raw table ACDOCA."]]],
+      [95,"CLEANCORE","Intermediate","CDS DDL","Define RAP Custom Entity for Remote ACDOCU API","Define custom entity ZCE_GR_Data implemented by ABAP:ZCL_GR_QUERY_PROVIDER with keys ConsolidationGroup, FiscalYear, FiscalPeriod.","Use @ObjectModel.query.implementedBy: 'ABAP:ZCL_GR_QUERY_PROVIDER' and 'define custom entity'.",
+       "// Custom Entity for API_GRTransactionData_SRV\n",
+       "@ObjectModel.query.implementedBy: 'ABAP:ZCL_GR_QUERY_PROVIDER'\ndefine custom entity ZCE_GR_Data\n{\n  key ConsolidationGroup : abap.char(18);\n  key FiscalYear         : abap.numc(4);\n  key FiscalPeriod       : abap.numc(3);\n      AmountInGroupCrcy  : abap.curr(23,2);\n}",
+       [["@objectmodel\\.query\\.implementedby\\s*:\\s*'abap:zcl_gr_query_provider'","E278: Missing @ObjectModel.query.implementedBy: 'ABAP:ZCL_GR_QUERY_PROVIDER'."],["define\\s+custom\\s+entity\\s+zce_gr_data","E279: Missing 'define custom entity ZCE_GR_Data'."]],
+       []],
+      [96,"CLEANCORE","Intermediate","ABAP RAP","Implement IF_RAP_QUERY_PROVIDER Select","In ZCL_GR_QUERY_PROVIDER, implement if_rap_query_provider~select reading filters via io_request->get_filter( )->get_as_ranges( ) and returning data via io_response->set_data.","Call io_request->get_filter( )->get_as_ranges( ) and io_response->set_data( lt_result ).",
+       "METHOD if_rap_query_provider~select.\n  // Read filters, call API_GRTransactionData_SRV, return data\nENDMETHOD.",
+       "METHOD if_rap_query_provider~select.\n  DATA(lt_filters) = io_request->get_filter( )->get_as_ranges( ).\n  DATA(lt_result)  = zcl_gr_api_helper=>fetch_acdocu_api( lt_filters ).\n  io_response->set_data( lt_result ).\n  io_response->set_total_number_of_records( lines( lt_result ) ).\nENDMETHOD.",
+       [["io_request->get_filter\\s*\\(\\s*\\)->get_as_ranges","E280: Read Fiori filters via 'io_request->get_filter( )->get_as_ranges( )'."],["io_response->set_data","E281: Return rows using 'io_response->set_data( ... )'."]],
+       [["from\\s+acdocu","E201 [Clean Core Violation]: Do not select directly from ACDOCU; call API_GRTransactionData_SRV."]]],
+      [97,"CLEANCORE","Intermediate","CDS DDL","Extend C0-Released SAP CDS View","Extend C0-released view I_JournalEntryItem to add custom field zz_group_ref using EXTEND VIEW ENTITY.","Syntax: extend view entity I_JournalEntryItem with { ... }",
+       "// Extend C0 view\n",
+       "extend view entity I_JournalEntryItem with\n{\n  _JournalEntry.zz_group_ref as ZZGroupRef\n}",
+       [["extend\\s+view\\s+entity\\s+i_journalentryitem\\s+with","E282: Missing 'extend view entity I_JournalEntryItem with'."],["zz_group_ref","E283: Include custom field zz_group_ref."]],
+       []],
+      [98,"CLEANCORE","Intermediate","RAP BDEF","Extend Standard SAP BDEF (C0 Behavior Extension)","Write a behavior extension for standard BO R_PurchaseOrderTP adding custom validation validateBudget.","Syntax: extension for behavior of R_PurchaseOrderTP; extend behavior for PurchaseOrder { validation validateBudget on save { create; } }",
+       "// Behavior extension\n",
+       "extension;\nextend behavior for PurchaseOrder\n{\n  validation validateBudget on save { create; }\n}",
+       [["extension\\s*;","E284: Behavior extension must start with 'extension;'."],["extend\\s+behavior\\s+for\\s+purchaseorder","E285: Missing 'extend behavior for PurchaseOrder'."]],
+       []],
+      [99,"CLEANCORE","Advanced","ABAP RAP","Reconciliation Action: Compare FI vs GR Variance","Inside METHOD compareBalances, calculate lv_variance = ls_fi-fi_total - lv_gr_total and update VarianceAmount & ReconStatus via MODIFY ENTITIES ... IN LOCAL MODE.","Update VarianceAmount and ReconStatus using IN LOCAL MODE.",
+       "METHOD compareBalances.\n  DATA(lv_variance) = ls_fi-fi_total - lv_gr_total.\n  // Update VarianceAmount and ReconStatus in RAP buffer\nENDMETHOD.",
+       "METHOD compareBalances.\n  DATA(lv_variance) = ls_fi-fi_total - lv_gr_total.\n  DATA(lv_status)   = COND #( WHEN lv_variance = 0 THEN 'MATCHED' ELSE 'MISMATCH' ).\n  MODIFY ENTITIES OF zi_finrecon IN LOCAL MODE\n    ENTITY Recon\n      UPDATE FIELDS ( VarianceAmount ReconStatus )\n      WITH VALUE #( FOR key IN keys ( %tky = key-%tky VarianceAmount = lv_variance ReconStatus = lv_status ) ).\nENDMETHOD.",
+       [["modify\\s+entities\\s+of\\s+zi_finrecon\\s+in\\s+local\\s+mode","E286: Update buffer using 'MODIFY ENTITIES OF zi_finrecon IN LOCAL MODE'."],["varianceamount","E287: Update VarianceAmount."],["reconstatus","E288: Update ReconStatus."]],
+       [["commit\\s+entities","E301: Do not call COMMIT ENTITIES inside action compareBalances."]]],
+      [100,"CLEANCORE","Advanced","ABAP RAP","Prevent Sign-Off When Reconciliation Has Variance","In validation checkVarianceBeforeSignOff, read VarianceAmount & ReconStatus; if ReconStatus = 'SIGNED OFF' and VarianceAmount <> 0, append %tky to failed-recon and message to reported-recon.","Check ReconStatus = 'SIGNED OFF' AND VarianceAmount <> 0, then fill failed-recon & reported-recon.",
+       "METHOD checkVarianceBeforeSignOff.\n  READ ENTITIES OF zi_finrecon IN LOCAL MODE ENTITY Recon FIELDS ( VarianceAmount ReconStatus ) WITH CORRESPONDING #( keys ) RESULT DATA(lt_r).\n  // Block sign-off if VarianceAmount <> 0\nENDMETHOD.",
+       "METHOD checkVarianceBeforeSignOff.\n  READ ENTITIES OF zi_finrecon IN LOCAL MODE ENTITY Recon FIELDS ( VarianceAmount ReconStatus ) WITH CORRESPONDING #( keys ) RESULT DATA(lt_r).\n  LOOP AT lt_r INTO DATA(ls_r) WHERE ReconStatus = 'SIGNED OFF' AND VarianceAmount <> 0.\n    APPEND VALUE #( %tky = ls_r-%tky ) TO failed-recon.\n    APPEND VALUE #( %tky = ls_r-%tky %msg = new_message_with_text( severity = if_abap_behv_message=>severity-error text = 'Cannot sign off with variance' ) ) TO reported-recon.\n  ENDLOOP.\nENDMETHOD.",
+       [["failed-recon","E289: Block save by appending %tky to 'failed-recon'."],["reported-recon","E290: Return error message in 'reported-recon'."]],
+       [["commit\\s+entities","E301: Illegal COMMIT ENTITIES inside validation."]]]
+    ];
+
+    const QUESTIONS = RAW_QUESTIONS.map(q => ({
+      id: q[0], cat: q[1], diff: q[2], lang: q[3], title: q[4],
+      prompt: q[5], hint: q[6], tpl: q[7], sol: q[8], rules: q[9], forbid: q[10]
+    }));
+
+    const STORAGE_KEY = 'sap_rap_100_solved_v1';
+    function safeLoadSolved() {
+      try {
+        return new Set(JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '[]'));
+      } catch (e) {
+        return new Set();
+      }
+    }
+    function safeSaveSolved(setObj) {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...setObj]));
+      } catch (e) {
+        // Sandboxed preview without localStorage access: keep progress in memory
+      }
+    }
+    let solvedSet = safeLoadSolved();
+    let activeId = 1;
+
+    // Sandbox Mock State
+    const DEFAULT_DB = () => ([
+      { TravelId: '00000001', AgencyId: '070001', Description: 'Q4 Client Summit', OverallStatus: 'O' },
+      { TravelId: '00000002', AgencyId: '070002', Description: 'TechEd Berlin', OverallStatus: 'A' }
+    ]);
+    let mockDB = DEFAULT_DB();
+    let mockBuffer = [];
+
+    function resetSandboxDB() {
+      mockDB = DEFAULT_DB();
+      mockBuffer = [];
+      renderSandbox();
+    }
+
+    function renderTable(rows, emptyMsg) {
+      if (!rows.length) {
+        return '<div class="text-xs text-[var(--muted-foreground)] py-2 italic">' + escapeHtml(emptyMsg) + '</div>';
+      }
+      const cols = Object.keys(rows[0]);
+      let html = '<table class="w-full text-left border-collapse font-mono text-xs"><thead><tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">';
+      cols.forEach(c => { html += '<th class="py-1 pr-3 font-semibold">' + escapeHtml(c) + '</th>'; });
+      html += '</tr></thead><tbody>';
+      rows.forEach(r => {
+        html += '<tr class="border-b border-[var(--border)] last:border-b-0 text-[var(--foreground)]">';
+        cols.forEach(c => { html += '<td class="py-1 pr-3 whitespace-nowrap">' + escapeHtml(String(r[c] ?? '')) + '</td>'; });
+        html += '</tr>';
+      });
+      html += '</tbody></table>';
+      return html;
+    }
+
+    function renderSandbox() {
+      document.getElementById('buffer-view').innerHTML = renderTable(mockBuffer, '(empty — no pending changes in RAM)');
+      document.getElementById('db-view').innerHTML = renderTable(mockDB, '(no rows)');
+    }
+
+    function syncLineNumbers() {
+      const ed = document.getElementById('code-editor');
+      const ln = document.getElementById('line-numbers');
+      if (!ed || !ln) return;
+      const count = Math.max(1, (ed.value || '').split('\n').length);
+      let nums = [];
+      for (let i = 1; i <= count; i++) nums.push(i);
+      ln.textContent = nums.join('\n');
+      ln.style.whiteSpace = 'pre';
+    }
+
+    function syncEditorScroll() {
+      const ed = document.getElementById('code-editor');
+      const ln = document.getElementById('line-numbers');
+      if (ed && ln) ln.scrollTop = ed.scrollTop;
+    }
+
+    function handleEditorKeys(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        compileAndRun();
+        return;
+      }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const el = e.target;
+        const start = el.selectionStart;
+        const end = el.selectionEnd;
+        el.value = el.value.substring(0, start) + '  ' + el.value.substring(end);
+        el.selectionStart = el.selectionEnd = start + 2;
+        syncLineNumbers();
+      }
+    }
+
+    function saveProgress() {
+      safeSaveSolved(solvedSet);
+      const count = solvedSet.size;
+      document.getElementById('progress-label').textContent = count + ' / 100 Solved';
+      document.getElementById('progress-bar').style.width = count + '%';
+    }
+
+    function resetProgress() {
+      solvedSet.clear();
+      saveProgress();
+      renderList();
+    }
+
+    function getFiltered() {
+      const st = document.getElementById('status-filter').value;
+      return QUESTIONS.filter(q => {
+        const isDone = solvedSet.has(q.id);
+        if (st === 'DONE' && !isDone) return false;
+        if (st === 'TODO' && isDone) return false;
+        return true;
+      });
+    }
+
+    const CATEGORIES = [
+      { key: 'CDS',       label: '1. CDS & Associations',            range: 'Q1–10' },
+      { key: 'BDEF',      label: '2. Behavior Definition',           range: 'Q11–20' },
+      { key: 'READ',      label: '3. EML Read Entities',             range: 'Q21–30' },
+      { key: 'MODIFY',    label: '4. EML Create/Update/Delete',      range: 'Q31–40' },
+      { key: 'COMMIT',    label: '5. Save Sequence & Commit',        range: 'Q41–50' },
+      { key: 'LOGIC',     label: '6. Determinations & Validations',  range: 'Q51–60' },
+      { key: 'ACTION',    label: '7. Actions, Features & Numbering', range: 'Q61–70' },
+      { key: 'UNMANAGED', label: '8. Unmanaged & Drafts',            range: 'Q71–80' },
+      { key: 'AUTH',      label: '9. DCL, Auth & Events',            range: 'Q81–90' },
+      { key: 'CLEANCORE', label: '10. Clean Core, AMDP & ACDOCA/U',  range: 'Q91–100' }
+    ];
+    let selectedCat = 'CDS';
+    let sidebarOpen = true;
+
+    function toggleSidebar() {
+      sidebarOpen = !sidebarOpen;
+      const sb = document.getElementById('left-sidebar');
+      const mw = document.getElementById('main-workspace');
+      if (sb) sb.classList.toggle('hidden', !sidebarOpen);
+      if (mw) {
+        mw.className = (sidebarOpen ? 'lg:col-span-8' : 'lg:col-span-12') + ' space-y-4 min-w-0';
+      }
+    }
+
+    function selectCategory(catKey) {
+      selectedCat = catKey;
+      const firstQ = QUESTIONS.find(q => q.cat === catKey);
+      if (firstQ && QUESTIONS.find(q => q.id === activeId)?.cat !== catKey) {
+        selectQuestion(firstQ.id);
+      } else {
+        renderList();
+      }
+    }
+
+    function renderList() {
+      const catGrid = document.getElementById('category-grid');
+      const list = document.getElementById('question-list');
+      const heading = document.getElementById('active-cat-heading');
+      const vc = document.getElementById('visible-count');
+      const filteredAll = getFiltered();
+
+      // Render compact 2x5 Category Tiles inside Left Bar
+      catGrid.innerHTML = '';
+      CATEGORIES.forEach(cat => {
+        const totalInCat = QUESTIONS.filter(q => q.cat === cat.key).length;
+        const solvedInCat = QUESTIONS.filter(q => q.cat === cat.key && solvedSet.has(q.id)).length;
+        const isSel = selectedCat === cat.key;
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.onclick = () => selectCategory(cat.key);
+        card.className = 'text-left px-2 py-1.5 rounded-lg border transition-all cursor-pointer flex items-center justify-between gap-1 text-xs ' +
+          (isSel
+            ? 'bg-[var(--background)] border-[var(--primary)] ring-1 ring-[var(--primary)] font-semibold'
+            : 'bg-[var(--background)] border-[var(--border)] hover:border-[var(--primary)]');
+        card.innerHTML =
+          '<span class="truncate text-[var(--foreground)]">' + escapeHtml(cat.label) + '</span>' +
+          '<span class="shrink-0 font-mono text-xs tabular-nums ' +
+            (solvedInCat === totalInCat ? 'text-[var(--success)] font-bold' : 'text-[var(--muted-foreground)]') + '">' +
+            solvedInCat + '/' + totalInCat +
+          '</span>';
+        catGrid.appendChild(card);
+      });
+
+      // Determine Question items to show in Left Bar
+      const tiles = filteredAll.filter(q => q.cat === selectedCat);
+      const activeCatObj = CATEGORIES.find(c => c.key === selectedCat);
+      if (heading) {
+        heading.textContent = activeCatObj ? activeCatObj.label + ' (' + activeCatObj.range + ')' : '';
+      }
+      if (vc) vc.textContent = tiles.length + ' shown';
+
+      list.className = 'max-h-[380px] overflow-y-auto pr-1 space-y-1.5';
+
+      list.innerHTML = '';
+      if (!tiles.length) {
+        list.innerHTML = '<div class="text-xs text-[var(--muted-foreground)] p-3 text-center">No matching questions.</div>';
+        return;
+      }
+
+      const diffDot = { Beginner: 'bg-[var(--success)]', Intermediate: 'bg-[var(--warning)]', Advanced: 'bg-[var(--error)]' };
+      tiles.forEach(q => {
+        const isSel = q.id === activeId;
+        const isDone = solvedSet.has(q.id);
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.onclick = () => selectQuestion(q.id);
+        tile.className = 'w-full text-left px-2.5 py-2 rounded-lg border text-xs transition-all cursor-pointer flex items-center justify-between gap-2 ' +
+          (isSel
+            ? 'bg-[var(--background)] border-[var(--primary)] border-l-4 font-semibold'
+            : 'bg-[var(--background)] border-[var(--border)] hover:border-[var(--primary)]');
+        tile.innerHTML =
+          '<span class="flex items-center gap-2 min-w-0">' +
+            '<span class="shrink-0 w-1.5 h-1.5 rounded-full ' + (diffDot[q.diff] || 'bg-[var(--muted-foreground)]') + '"></span>' +
+            '<span class="truncate"><span class="text-[var(--muted-foreground)] font-mono mr-1">' + q.id + '.</span>' + escapeHtml(q.title) + '</span>' +
+          '</span>' +
+          (isDone
+            ? '<span class="shrink-0 text-xs font-semibold text-[var(--success)]">&#10003;</span>'
+            : '<span class="shrink-0 text-xs text-[var(--muted-foreground)]">' + escapeHtml(q.diff.slice(0, 3)) + '</span>');
+        list.appendChild(tile);
+      });
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function getFilename(q) {
+      if (q.lang === 'CDS DDL') return 'ZI_Travel.ddls';
+      if (q.lang === 'RAP BDEF') return 'ZI_Travel.bdef';
+      if (q.lang === 'DCL') return 'ZI_Travel.dcls';
+      if (q.lang === 'ABAP AMDP') return 'ZCL_Travel_AMDP.abap';
+      return 'ZCL_RAP_Challenge_' + q.id + '.abap';
+    }
+
+    function selectQuestion(id) {
+      activeId = id;
+      const q = QUESTIONS.find(x => x.id === id);
+      selectedCat = q.cat;
+      document.getElementById('q-num').textContent = '#' + q.id + ' / 100';
+      document.getElementById('q-cat').textContent = q.cat;
+      document.getElementById('q-lang').textContent = q.lang;
+      const diffEl = document.getElementById('q-diff');
+      diffEl.textContent = q.diff;
+      const diffColor = q.diff === 'Beginner' ? 'text-[var(--success)] border-[var(--success)]'
+        : q.diff === 'Intermediate' ? 'text-[var(--warning)] border-[var(--warning)]'
+        : 'text-[var(--error)] border-[var(--error)]';
+      diffEl.className = 'px-2 py-0.5 rounded-md text-xs font-semibold border bg-[var(--background)] ' + diffColor;
+      const fn = document.getElementById('editor-filename');
+      if (fn) fn.textContent = getFilename(q);
+      document.getElementById('q-title').textContent = q.title;
+      document.getElementById('q-prompt').textContent = q.prompt;
+      document.getElementById('q-hint-box').classList.add('hidden');
+      document.getElementById('q-hint-box').textContent = 'Hint: ' + q.hint;
+      document.getElementById('code-editor').value = q.tpl;
+      syncLineNumbers();
+      setConsole('Ready', 'Click "Compile & Execute" (or press Ctrl+Enter) to validate syntax, RAP rules, and simulated execution.', 'neutral');
+      renderList();
+    }
+
+    function prevQuestion() { if (activeId > 1) selectQuestion(activeId - 1); }
+    function nextQuestion() { if (activeId < QUESTIONS.length) selectQuestion(activeId + 1); }
+    function toggleHint() { document.getElementById('q-hint-box').classList.toggle('hidden'); }
+    function loadTemplate() { document.getElementById('code-editor').value = QUESTIONS.find(x => x.id === activeId).tpl; syncLineNumbers(); }
+    function loadSolution() { document.getElementById('code-editor').value = QUESTIONS.find(x => x.id === activeId).sol; syncLineNumbers(); }
+
+    function setPipeline(s1, s2, s3) {
+      const map = {
+        idle: 'px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-center text-[var(--muted-foreground)] font-medium',
+        run:  'px-2 py-1 rounded border border-[var(--primary)] bg-[var(--background)] text-center text-[var(--primary)] font-semibold',
+        ok:   'px-2 py-1 rounded border border-[var(--success)] bg-[var(--background)] text-center text-[var(--success)] font-semibold',
+        err:  'px-2 py-1 rounded border border-[var(--error)] bg-[var(--background)] text-center text-[var(--error)] font-semibold'
+      };
+      const p1 = document.getElementById('pipe-1');
+      const p2 = document.getElementById('pipe-2');
+      const p3 = document.getElementById('pipe-3');
+      if (p1) p1.className = map[s1] || map.idle;
+      if (p2) p2.className = map[s2] || map.idle;
+      if (p3) p3.className = map[s3] || map.idle;
+    }
+
+    function triggerAnim(elId, cls) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.classList.remove('anim-shake', 'anim-pass');
+      void el.offsetWidth;
+      el.classList.add(cls);
+    }
+
+    function setConsole(badge, msg, kind, toastMsg) {
+      const st = document.getElementById('run-status');
+      const out = document.getElementById('console-out');
+      const toast = document.getElementById('console-toast');
+      const card = document.getElementById('console-card');
+      st.textContent = badge;
+      if (toast) {
+        if (toastMsg) {
+          toast.classList.remove('hidden');
+          toast.textContent = toastMsg;
+          toast.className = 'rounded-lg px-3 py-1.5 text-xs font-semibold border ' +
+            (kind === 'error'
+              ? 'border-[var(--error)] text-[var(--error)] bg-[var(--background)]'
+              : 'border-[var(--success)] text-[var(--success)] bg-[var(--background)]');
+        } else {
+          toast.classList.add('hidden');
+        }
+      }
+      if (kind === 'error') {
+        st.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold border border-[var(--error)] text-[var(--error)] bg-[var(--background)]';
+        out.className = 'rounded-lg border border-[var(--error)] bg-[var(--background)] p-3 font-mono text-xs whitespace-pre-wrap leading-relaxed text-[var(--error)]';
+        if (card) card.style.borderColor = 'var(--error)';
+        triggerAnim('console-card', 'anim-shake');
+      } else if (kind === 'success') {
+        st.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold border border-[var(--success)] text-[var(--success)] bg-[var(--background)]';
+        out.className = 'rounded-lg border border-[var(--success)] bg-[var(--background)] p-3 font-mono text-xs whitespace-pre-wrap leading-relaxed text-[var(--foreground)]';
+        if (card) card.style.borderColor = 'var(--success)';
+        triggerAnim('console-card', 'anim-pass');
+      } else {
+        st.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold border border-[var(--border)] text-[var(--muted-foreground)] bg-[var(--background)]';
+        out.className = 'rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 font-mono text-xs whitespace-pre-wrap leading-relaxed text-[var(--foreground)]';
+        if (card) card.style.borderColor = 'var(--border)';
+        setPipeline('idle', 'idle', 'idle');
+      }
+      out.textContent = msg;
+    }
+
+    function setRunningUI(isRunning) {
+      const btn = document.getElementById('run-btn');
+      const icon = document.getElementById('run-btn-icon');
+      const txt = document.getElementById('run-btn-text');
+      if (!btn || !icon || !txt) return;
+      btn.disabled = isRunning;
+      if (isRunning) {
+        icon.innerHTML = '&#9696;';
+        icon.className = 'anim-spin';
+        txt.textContent = 'Compiling...';
+      } else {
+        icon.innerHTML = '&#9654;';
+        icon.className = '';
+        txt.textContent = 'Compile & Execute';
+      }
+    }
+
+    function stripComments(src, lang) {
+      const lines = src.split(/\r?\n/);
+      return lines.map(line => {
+        if (lang.includes('ABAP')) {
+          if (/^\s*\*/.test(line)) return '';
+          let inStr = false;
+          for (let i = 0; i < line.length; i++) {
+            if (line[i] === "'") inStr = !inStr;
+            if (!inStr && line[i] === '"') return line.slice(0, i);
+          }
+          return line;
+        } else {
+          return line.replace(/\/\/.*$/, '');
+        }
+      }).join('\n');
+    }
+
+    function checkDelimiters(clean) {
+      const errs = [];
+      let paren = 0, brace = 0, inStr = false;
+      for (let i = 0; i < clean.length; i++) {
+        const c = clean[i];
+        if (c === "'") inStr = !inStr;
+        if (inStr) continue;
+        if (c === '(') paren++;
+        else if (c === ')') paren--;
+        else if (c === '{') brace++;
+        else if (c === '}') brace--;
+        if (paren < 0) { errs.push('E003: Unexpected closing parenthesis ")".'); break; }
+        if (brace < 0) { errs.push('E004: Unexpected closing brace "}".'); break; }
+      }
+      if (inStr) errs.push("E002: Unterminated string literal (missing closing ').");
+      if (paren > 0) errs.push('E003: Unclosed "(" — missing ' + paren + ' closing parenthesis.');
+      if (brace > 0) errs.push('E004: Unclosed "{" — missing ' + brace + ' closing brace.');
+      return errs;
+    }
+
+    let runTimer = null;
+    let runTimer2 = null;
+    let runCounter = 0;
+
+    function markDirty() {
+      const st = document.getElementById('run-status');
+      const card = document.getElementById('console-card');
+      if (st && st.textContent !== 'Compiling...') {
+        st.textContent = 'Modified • Click Execute';
+        st.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold border border-[var(--warning)] text-[var(--warning)] bg-[var(--background)]';
+      }
+      if (card) card.style.borderColor = 'var(--border)';
+      setPipeline('idle', 'idle', 'idle');
+    }
+
+    function compileAndRun() {
+      if (runTimer) clearTimeout(runTimer);
+      if (runTimer2) clearTimeout(runTimer2);
+      runCounter += 1;
+      const currentRun = runCounter;
+      const startMs = Date.now();
+
+      // Immediately clear previous result so every click visibly re-checks from scratch
+      setRunningUI(true);
+      setPipeline('run', 'idle', 'idle');
+      const st = document.getElementById('run-status');
+      const out = document.getElementById('console-out');
+      const toast = document.getElementById('console-toast');
+      const card = document.getElementById('console-card');
+      if (toast) toast.classList.add('hidden');
+      if (card) card.style.borderColor = 'var(--primary)';
+      if (st) {
+        st.textContent = 'Run #' + currentRun + ' • Checking Syntax...';
+        st.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold border border-[var(--primary)] text-[var(--primary)] bg-[var(--background)]';
+      }
+      if (out) {
+        out.className = 'rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 font-mono text-xs whitespace-pre-wrap leading-relaxed text-[var(--muted-foreground)]';
+        out.textContent = '[Run #' + currentRun + '] Step 1/3: Checking syntax & delimiters...';
+      }
+
+      const q = QUESTIONS.find(x => x.id === activeId);
+      const raw = document.getElementById('code-editor').value;
+      const clean = stripComments(raw, q.lang).trim();
+
+      runTimer = setTimeout(() => {
+        runTimer = null;
+
+        if (!clean) {
+          setRunningUI(false);
+          solvedSet.delete(q.id);
+          saveProgress();
+          renderList();
+          setPipeline('err', 'idle', 'idle');
+          setConsole('Run #' + currentRun + ' • Error', 'E001: Source editor is empty. Write code or click "Hint" / "Solution".', 'error', 'Run #' + currentRun + ': Stopped at Step 1 (Syntax)');
+          return;
+        }
+
+        const syntaxErrors = [...checkDelimiters(clean)];
+        if (q.lang.includes('ABAP')) {
+          if (!/\.\s*$/.test(clean)) syntaxErrors.push('E100: ABAP syntax error — missing trailing period (.) at the end of statement.');
+          if (/\bMETHOD\b/i.test(clean) && !/\bENDMETHOD\s*\./i.test(clean)) syntaxErrors.push('E101: Unclosed METHOD block — missing ENDMETHOD.');
+          if (/\bCLASS\b/i.test(clean) && !/\bENDCLASS\s*\./i.test(clean)) syntaxErrors.push('E102: Unclosed CLASS block — missing ENDCLASS.');
+          if (/^\s*IF\s+/im.test(clean) && !/\bENDIF\s*\./i.test(clean)) syntaxErrors.push('E103: Unclosed IF block — missing ENDIF.');
+          if (/^\s*LOOP\s+/im.test(clean) && !/\bENDLOOP\s*\./i.test(clean)) syntaxErrors.push('E104: Unclosed LOOP block — missing ENDLOOP.');
+        }
+
+        if (syntaxErrors.length) {
+          setRunningUI(false);
+          solvedSet.delete(q.id);
+          saveProgress();
+          renderList();
+          const elapsed = Math.max(90, Date.now() - startMs);
+          setPipeline('err', 'idle', 'idle');
+          setConsole(
+            'Run #' + currentRun + ' • ' + syntaxErrors.length + ' Error(s) • ' + elapsed + 'ms',
+            syntaxErrors.map((e, i) => '[SYNTAX ERROR ' + (i + 1) + '] ' + e).join('\n'),
+            'error',
+            'Run #' + currentRun + ': Compilation failed at Step 1 (Syntax)'
+          );
+          return;
+        }
+
+        // Step 1 passed -> move visibly to Step 2 (RAP Rules)
+        setPipeline('ok', 'run', 'idle');
+        if (st) st.textContent = 'Run #' + currentRun + ' • Checking RAP Rules...';
+        if (out) out.textContent = '[Run #' + currentRun + '] Step 1/3: Syntax OK\n[Run #' + currentRun + '] Step 2/3: Checking SAP RAP contracts & semantics...';
+
+        runTimer2 = setTimeout(() => {
+          runTimer2 = null;
+          setRunningUI(false);
+
+          const ruleErrors = [];
+          q.forbid.forEach(([pat, msg]) => {
+            if (new RegExp(pat, 'im').test(clean)) ruleErrors.push(msg);
+          });
+          q.rules.forEach(([pat, msg]) => {
+            if (!new RegExp(pat, 'im').test(clean)) ruleErrors.push(msg);
+          });
+
+          const elapsed = Math.max(180, Date.now() - startMs);
+          const timeStr = new Date().toLocaleTimeString();
+
+          if (ruleErrors.length) {
+            solvedSet.delete(q.id);
+            saveProgress();
+            renderList();
+            setPipeline('ok', 'err', 'idle');
+            setConsole(
+              'Run #' + currentRun + ' • ' + ruleErrors.length + ' Error(s) • ' + elapsed + 'ms',
+              ruleErrors.map((e, i) => '[RAP RULE ERROR ' + (i + 1) + '] ' + e).join('\n'),
+              'error',
+              'Run #' + currentRun + ' (' + timeStr + '): Failed ' + ruleErrors.length + ' RAP check(s)'
+            );
+            return;
+          }
+
+          setPipeline('ok', 'ok', 'ok');
+          const wasNew = !solvedSet.has(q.id);
+          const simLog = '[Run #' + currentRun + ' @ ' + timeStr + ']\n' + simulateExecution(clean, q);
+          solvedSet.add(q.id);
+          saveProgress();
+          renderList();
+          renderSandbox();
+          if (clean.toLowerCase().includes('modify entities') || clean.toLowerCase().includes('commit entities') || clean.toLowerCase().includes('rollback entities')) {
+            triggerAnim('sandbox-card', 'anim-pass');
+          }
+          setConsole(
+            'Run #' + currentRun + ' • PASS • ' + elapsed + 'ms',
+            simLog,
+            'success',
+            wasNew
+              ? 'Run #' + currentRun + ': Challenge #' + q.id + ' Solved! (+1 added to progress)'
+              : 'Run #' + currentRun + ' (' + timeStr + '): Compiled & Executed cleanly!'
+          );
+        }, 120);
+      }, 110);
+    }
+
+    function simulateExecution(clean, q) {
+      const logs = ['[Compiler] Syntax & RAP Contract checks passed (0 errors).'];
+      const lower = clean.toLowerCase();
+
+      if (lower.includes('modify entities') && lower.includes('create') && !lower.includes('method ')) {
+        const nextId = String(mockDB.length + mockBuffer.length + 1).padStart(8, '0');
+        const descMatch = clean.match(/Description\s*=\s*'([^']*)'/i);
+        const agMatch = clean.match(/AgencyId\s*=\s*'([^']*)'/i);
+        const newRow = {
+          Action: 'CREATE (in RAM)',
+          TravelId: nextId,
+          AgencyId: agMatch ? agMatch[1] : '070001',
+          Description: descMatch ? descMatch[1] : 'New Travel',
+          OverallStatus: 'O'
+        };
+        mockBuffer.push(newRow);
+        logs.push('[Runtime EML] CREATE buffered in RAM -> MAPPED: %cid -> TravelId = ' + nextId);
+      }
+
+      if (lower.includes('modify entities') && lower.includes('update') && !lower.includes('method ')) {
+        const idMatch = clean.match(/TravelId\s*=\s*'([^']*)'/i);
+        const descMatch = clean.match(/Description\s*=\s*'([^']*)'/i);
+        const tid = idMatch ? idMatch[1] : '00000001';
+        mockBuffer.push({ Action: 'UPDATE (in RAM)', TravelId: tid, Description: descMatch ? descMatch[1] : 'Updated' });
+        logs.push('[Runtime EML] UPDATE buffered in RAM for TravelId ' + tid + ' (Lock acquired, %control applied).');
+      }
+
+      if (lower.includes('modify entities') && lower.includes('delete from') && !lower.includes('method ')) {
+        const idMatch = clean.match(/TravelId\s*=\s*'([^']*)'/i);
+        const tid = idMatch ? idMatch[1] : '00000001';
+        mockBuffer.push({ Action: 'DELETE (in RAM)', TravelId: tid });
+        logs.push('[Runtime EML] DELETE marked in RAM buffer for TravelId ' + tid + '.');
+      }
+
+      if (lower.includes('read entities') || lower.includes('read entity')) {
+        logs.push('[Runtime EML] READ returned ' + mockDB.length + ' row(s) from persistent DB + RAM buffer.');
+      }
+
+      if (lower.includes('rollback entities')) {
+        mockBuffer = [];
+        logs.push('[Runtime EML] ROLLBACK ENTITIES cleared RAM buffer. Database unchanged.');
+      } else if (lower.includes('commit entities') && !lower.includes('simulation mode') && !lower.includes('method ')) {
+        if (mockBuffer.length === 0) {
+          logs.push('[Save Sequence] COMMIT ENTITIES executed (no pending buffer rows to flush).');
+        } else {
+          mockBuffer.forEach(item => {
+            if (item.Action.startsWith('CREATE')) {
+              mockDB.push({ TravelId: item.TravelId, AgencyId: item.AgencyId, Description: item.Description, OverallStatus: item.OverallStatus });
+            } else if (item.Action.startsWith('UPDATE')) {
+              const found = mockDB.find(r => r.TravelId === item.TravelId);
+              if (found) found.Description = item.Description;
+            } else if (item.Action.startsWith('DELETE')) {
+              mockDB = mockDB.filter(r => r.TravelId !== item.TravelId);
+            }
+          });
+          mockBuffer = [];
+          logs.push('[Save Sequence] finalize -> check_before_save -> SQL committed to DB. Locks released!');
+        }
+      } else if (lower.includes('simulation mode')) {
+        logs.push('[Simulation] Validations checked without DB commit (buffer preserved).');
+      }
+
+      if (q.cat === 'BDEF' || q.cat === 'CDS' || q.cat === 'AUTH' || q.cat === 'CLEANCORE') {
+        logs.push('[Artifact Check] ' + q.lang + ' structure verified for challenge #' + q.id + '.');
+      }
+
+      logs.push('\nChallenge #' + q.id + ' ("' + q.title + '") marked SOLVED!');
+      return logs.join('\n');
+    }
+
+    const THEME_KEY = 'sap_rap_100_theme_v1';
+    const DARK_TOKENS = {
+      '--background': '#12171c',
+      '--card': '#1d232a',
+      '--border': '#35414f',
+      '--foreground': '#eaecee',
+      '--muted-foreground': '#a9b4be',
+      '--placeholder': '#7b8a99',
+      '--code-foreground': '#eaecee',
+      '--primary': '#4db1ff',
+      '--primary-foreground': '#0c1218',
+      '--link': '#4db1ff',
+      '--success': '#5dc17b',
+      '--warning': '#ffb300',
+      '--error': '#ff6666',
+      '--chart-1': '#4db1ff',
+      '--chart-2': '#48d1cc'
+    };
+    const LIGHT_TOKENS = {
+      '--background': '#f5f6f7',
+      '--card': '#ffffff',
+      '--border': '#d9e0e6',
+      '--foreground': '#1d2d3e',
+      '--muted-foreground': '#556b82',
+      '--placeholder': '#788fa6',
+      '--code-foreground': '#1d2d3e',
+      '--primary': '#0070f2',
+      '--primary-foreground': '#ffffff',
+      '--link': '#0064d9',
+      '--success': '#256f3a',
+      '--warning': '#e76500',
+      '--error': '#aa0808',
+      '--chart-1': '#0070f2',
+      '--chart-2': '#046c7a'
+    };
+
+    let hasHostTheme = false;
+    let currentTheme = 'default';
+
+    function applyTheme(mode) {
+      currentTheme = mode === 'dark' ? 'dark' : 'default';
+      const root = document.documentElement;
+      const icon = document.getElementById('theme-icon');
+      const lbl = document.getElementById('theme-label');
+
+      if (root && root.style) {
+        if (currentTheme === 'dark') {
+          Object.keys(DARK_TOKENS).forEach(k => root.style.setProperty(k, DARK_TOKENS[k]));
+        } else if (hasHostTheme) {
+          Object.keys(DARK_TOKENS).forEach(k => root.style.removeProperty(k));
+        } else {
+          Object.keys(LIGHT_TOKENS).forEach(k => root.style.setProperty(k, LIGHT_TOKENS[k]));
+        }
+      }
+
+      if (icon && lbl) {
+        if (currentTheme === 'dark') {
+          icon.innerHTML = '&#9728;';
+          lbl.textContent = 'Default';
+        } else {
+          icon.innerHTML = '&#9790;';
+          lbl.textContent = 'Dark';
+        }
+      }
+
+      try { window.localStorage.setItem(THEME_KEY, currentTheme); } catch (e) {}
+    }
+
+    function toggleTheme() {
+      applyTheme(currentTheme === 'dark' ? 'default' : 'dark');
+    }
+
+    function initStandaloneTheme() {
+      try {
+        const root = document.documentElement;
+        if (root && typeof window.getComputedStyle === 'function') {
+          hasHostTheme = Boolean(window.getComputedStyle(root).getPropertyValue('--primary').trim());
+        }
+        let saved = '';
+        try { saved = window.localStorage.getItem(THEME_KEY) || ''; } catch (e) {}
+        if (saved === 'dark' || saved === 'default') {
+          applyTheme(saved);
+        } else {
+          applyTheme('default');
+        }
+      } catch (e) {}
+    }
+
+    initStandaloneTheme();
+    saveProgress();
+    renderSandbox();
+    selectQuestion(1);
+  </script>
+</body>
+</html>

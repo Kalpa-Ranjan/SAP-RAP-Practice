@@ -1,1 +1,24 @@
-# SAP-RAP-Practice
+# SAP RAP Practice Workbench (100 Coding Challenges & Simulator)
+
+An interactive **SAP RAP (ABAP RESTful Application Programming Model)** practice workbench featuring **100 hands-on coding challenges** across 10 categories, a client-side syntax/contract validator, and a simulated RAM Transactional Buffer & Database preview.
+
+## Topics Covered (100 Challenges)
+1. **CDS & Associations** (`Q1–10`)
+2. **Behavior Definition (BDEF)** (`Q11–20`)
+3. **EML Read Entities** (`Q21–30`)
+4. **EML Create / Update / Delete** (`Q31–40`)
+5. **Save Sequence & Commit** (`Q41–50`)
+6. **Determinations & Validations** (`Q51–60`)
+7. **Actions, Features & Numbering** (`Q61–70`)
+8. **Unmanaged RAP & Drafts** (`Q71–80`)
+9. **DCL Access Control, Authorizations & Events** (`Q81–90`)
+10. **Clean Core (`C0`/`C1`/`C2`), AMDP & `ACDOCA`/`ACDOCU`** (`Q91–100`)
+
+## Usage
+Open `index.html` directly in any modern browser (Chrome, Edge, Safari, Firefox) or enable **GitHub Pages** on the `main` branch.
+
+> **Disclaimer:** This is an independent educational tool and client-side syntax/buffer simulator provided "as is" without warranty of any kind. It does not connect to an SAP NetWeaver / ABAP Cloud kernel. SAP, ABAP, SAP S/4HANA, SAP BTP, and SAP Fiori are trademarks or registered trademarks of SAP SE.
+
+## Support
+© 2026 DRKRB. All rights reserved.  
+If you find this helpful: [Buy Me a Coffee](https://buymeacoffee.com/DRKRB)
