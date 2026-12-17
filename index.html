@@ -964,18 +964,37 @@
     }
 
     const CATEGORIES = [
-      { key: 'ACTION',    label: '1. Actions, Features & Numbering', range: 'Q61–70' },
-      { key: 'BDEF',      label: '2. Behavior Definition',           range: 'Q11–20' },
-      { key: 'CDS',       label: '3. CDS & Associations',            range: 'Q1–10' },
-      { key: 'CLEANCORE', label: '4. Clean Core, AMDP & ACDOCA/U',   range: 'Q91–100' },
-      { key: 'AUTH',      label: '5. DCL, Auth & Events',            range: 'Q81–90' },
-      { key: 'LOGIC',     label: '6. Determinations & Validations',  range: 'Q51–60' },
-      { key: 'MODIFY',    label: '7. EML Create/Update/Delete',      range: 'Q31–40' },
-      { key: 'READ',      label: '8. EML Read Entities',             range: 'Q21–30' },
-      { key: 'COMMIT',    label: '9. Save Sequence & Commit',        range: 'Q41–50' },
-      { key: 'SERVICE',   label: '10. Service, DDIC, VDM & Jobs',    range: 'Q101–115' },
-      { key: 'UNMANAGED', label: '11. Unmanaged & Drafts',           range: 'Q71–80' }
-    ];
+      { key: 'ACTION',    name: 'Actions, Features & Numbering' },
+      { key: 'BDEF',      name: 'Behavior Definition' },
+      { key: 'CDS',       name: 'CDS & Associations' },
+      { key: 'CLEANCORE', name: 'Clean Core, AMDP & ACDOCA/U' },
+      { key: 'AUTH',      name: 'DCL, Auth & Events' },
+      { key: 'LOGIC',     name: 'Determinations & Validations' },
+      { key: 'MODIFY',    name: 'EML Create/Update/Delete' },
+      { key: 'READ',      name: 'EML Read Entities' },
+      { key: 'COMMIT',    name: 'Save Sequence & Commit' },
+      { key: 'SERVICE',   name: 'Service, DDIC, VDM & Jobs' },
+      { key: 'UNMANAGED', name: 'Unmanaged & Drafts' }
+    ].sort((a, b) => a.name.localeCompare(b.name));
+
+    const DISP_NUM = {};
+    const ORDERED_IDS = [];
+    {
+      let seq = 1;
+      CATEGORIES.forEach((cat, idx) => {
+        const start = seq;
+        const sortedQs = QUESTIONS
+          .filter(q => q.cat === cat.key)
+          .sort((a, b) => a.title.localeCompare(b.title));
+        sortedQs.forEach(q => {
+          DISP_NUM[q.id] = seq++;
+          ORDERED_IDS.push(q.id);
+        });
+        const end = seq - 1;
+        cat.label = (idx + 1) + '. ' + cat.name;
+        cat.range = 'Q' + start + '–' + end;
+      });
+    }
     let selectedCat = 'CDS';
     let sidebarOpen = true;
     let sidebarWidth = 360;
@@ -1126,7 +1145,8 @@
       tiles.forEach(q => {
         const isSel = q.id === activeId;
         const isDone = solvedSet.has(q.id);
-        const fullQTip = '#' + q.id + ' ' + q.title + ' [' + q.diff + ' • ' + q.lang + ']' + (isDone ? ' ✓ Solved' : '');
+        const dNum = DISP_NUM[q.id] || q.id;
+        const fullQTip = '#' + dNum + ' ' + q.title + ' [' + q.diff + ' • ' + q.lang + ']' + (isDone ? ' ✓ Solved' : '');
         const tile = document.createElement('button');
         tile.type = 'button';
         tile.title = fullQTip;
@@ -1140,7 +1160,7 @@
         tile.innerHTML =
           '<span class="flex items-center gap-2 min-w-0">' +
             '<span class="shrink-0 w-1.5 h-1.5 rounded-full ' + (diffDot[q.diff] || 'bg-[var(--muted-foreground)]') + '"></span>' +
-            '<span class="truncate"><span class="text-[var(--muted-foreground)] font-mono mr-1">' + q.id + '.</span>' + escapeHtml(q.title) + '</span>' +
+            '<span class="truncate"><span class="text-[var(--muted-foreground)] font-mono mr-1">' + dNum + '.</span>' + escapeHtml(q.title) + '</span>' +
           '</span>' +
           (isDone
             ? '<span class="shrink-0 text-xs font-semibold text-[var(--success)]">&#10003;</span>'
@@ -1169,7 +1189,7 @@
       activeId = id;
       const q = QUESTIONS.find(x => x.id === id);
       selectedCat = q.cat;
-      document.getElementById('q-num').textContent = '#' + q.id + ' / ' + QUESTIONS.length;
+      document.getElementById('q-num').textContent = '#' + (DISP_NUM[q.id] || q.id) + ' / ' + QUESTIONS.length;
       document.getElementById('q-cat').textContent = q.cat;
       document.getElementById('q-lang').textContent = q.lang;
       const diffEl = document.getElementById('q-diff');
@@ -1190,13 +1210,6 @@
       setConsole('Ready', 'Click "Compile & Execute" (or press Ctrl+Enter) to validate syntax, RAP rules, and simulated execution.', 'neutral');
       renderList();
     }
-
-    const ORDERED_IDS = CATEGORIES.flatMap(cat =>
-      QUESTIONS
-        .filter(q => q.cat === cat.key)
-        .sort((a, b) => a.title.localeCompare(b.title))
-        .map(q => q.id)
-    );
 
     function prevQuestion() {
       const idx = ORDERED_IDS.indexOf(activeId);
@@ -1455,7 +1468,7 @@
             simLog,
             'success',
             wasNew
-              ? 'Run #' + currentRun + ': Challenge #' + q.id + ' Solved! (+1 added to progress)'
+              ? 'Run #' + currentRun + ': Challenge #' + (DISP_NUM[q.id] || q.id) + ' Solved! (+1 added to progress)'
               : 'Run #' + currentRun + ' (' + timeStr + '): Compiled & Executed cleanly!'
           );
         }, 120);
@@ -1524,11 +1537,11 @@
         logs.push('[Simulation] Validations checked without DB commit (buffer preserved).');
       }
 
-      if (q.cat === 'BDEF' || q.cat === 'CDS' || q.cat === 'AUTH' || q.cat === 'CLEANCORE') {
-        logs.push('[Artifact Check] ' + q.lang + ' structure verified for challenge #' + q.id + '.');
+      if (q.cat === 'BDEF' || q.cat === 'CDS' || q.cat === 'AUTH' || q.cat === 'CLEANCORE' || q.cat === 'SERVICE') {
+        logs.push('[Artifact Check] ' + q.lang + ' structure verified for challenge #' + (DISP_NUM[q.id] || q.id) + '.');
       }
 
-      logs.push('\nChallenge #' + q.id + ' ("' + q.title + '") marked SOLVED!');
+      logs.push('\nChallenge #' + (DISP_NUM[q.id] || q.id) + ' ("' + q.title + '") marked SOLVED!');
       return logs.join('\n');
     }
 
