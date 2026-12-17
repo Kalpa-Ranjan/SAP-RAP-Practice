@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAP RAP 115 Coding Challenges &amp; Simulator</title>
+  <title>SAP RAP 121 Coding Challenges &amp; Simulator</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -46,7 +46,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-[var(--foreground)] truncate">SAP RAP Workbench</h1>
-            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">115 Challenges</span>
+            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">121 Challenges</span>
           </div>
           <p class="hidden sm:block text-xs text-[var(--muted-foreground)] truncate">
             CDS &bull; BDEF &bull; EML &bull; Drafts &bull; DCL &bull; Events &bull; AMDP &bull; Clean Core
@@ -57,7 +57,7 @@
       <!-- Shell Search + Progress + Actions -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <div class="flex items-center gap-2 px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)]">
-          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 115 Solved</span>
+          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 121 Solved</span>
           <div class="hidden sm:block w-16 h-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
             <div id="progress-bar" class="h-full bg-[var(--success)] transition-all duration-300" style="width: 0%"></div>
           </div>
@@ -843,6 +843,38 @@
        "METHOD if_apj_rt_run~execute.\n  \" Run MODIFY ENTITIES OF zi_travel and COMMIT ENTITIES\nENDMETHOD.",
        "METHOD if_apj_rt_run~execute.\n  MODIFY ENTITIES OF zi_travel\n    ENTITY Travel\n      EXECUTE approveTravel FROM VALUE #( ( TravelId = '00000001' ) )\n    FAILED DATA(lt_failed)\n    REPORTED DATA(lt_reported).\n  COMMIT ENTITIES\n    RESPONSE OF zi_travel\n    FAILED DATA(lt_save_fail)\n    REPORTED DATA(lt_save_rep).\nENDMETHOD.",
        [["method\\s+if_apj_rt_run~execute\\.","E332: Must be inside 'METHOD if_apj_rt_run~execute.'."],["modify\\s+entities\\s+of\\s+zi_travel","E333: Missing 'MODIFY ENTITIES OF zi_travel'."],["commit\\s+entities\\s+response\\s+of\\s+zi_travel","E334: Standalone Application Job must call 'COMMIT ENTITIES RESPONSE OF zi_travel'."]],
+       []],
+
+      // === Advanced BDEF Concepts (116-121) ===
+      [116,"BDEF","Intermediate","RAP BDEF","Delegate Child ETag to Parent (etag dependent by)","In child entity ZI_Booking behavior, delegate ETag concurrency checks to parent Travel using 'etag dependent by _Travel'.","Syntax: etag dependent by _Travel",
+       "define behavior for ZI_Booking alias Booking\npersistent table zbooking\nlock dependent by _Travel\n// Add etag dependent by _Travel\n{\n  update; delete;\n  association _Travel;\n}",
+       "define behavior for ZI_Booking alias Booking\npersistent table zbooking\nlock dependent by _Travel\netag dependent by _Travel\n{\n  update; delete;\n  association _Travel;\n}",
+       [["etag\\s+dependent\\s+by\\s+_travel","E335: Child entity must specify 'etag dependent by _Travel'."]],
+       []],
+      [117,"BDEF","Intermediate","RAP BDEF","Define an Internal Action (internal action)","Declare an 'internal action reCalcTotalPrice;' in ZI_Travel BDEF so it can only be invoked via IN LOCAL MODE and stays hidden from OData/UI.","Prefix action with 'internal action'.",
+       "define behavior for ZI_Travel alias Travel persistent table ztravel {\n  // Declare internal action reCalcTotalPrice\n}",
+       "define behavior for ZI_Travel alias Travel persistent table ztravel {\n  internal action reCalcTotalPrice;\n}",
+       [["internal\\s+action\\s+recalctotalprice\\s*;","E336: Missing 'internal action reCalcTotalPrice;'."]],
+       []],
+      [118,"BDEF","Intermediate","RAP BDEF","Make a BDEF Extensible (extensible)","Mark the managed strict(2) BDEF and ZI_Travel entity with 'extensible;' so C0 behavior extensions can add custom logic.","Add 'extensible;' in the header and 'extensible' on the entity.",
+       "managed implementation in class zbp_i_travel unique;\nstrict ( 2 );\n// Enable BDEF extensibility\ndefine behavior for ZI_Travel alias Travel persistent table ztravel\n{\n  create;\n}",
+       "managed implementation in class zbp_i_travel unique;\nstrict ( 2 );\nextensible;\n\ndefine behavior for ZI_Travel alias Travel persistent table ztravel\nextensible\n{\n  create;\n}",
+       [["extensible\\s*;","E337: BDEF header requires 'extensible;'."],["persistent\\s+table\\s+ztravel\\s+extensible","E338: Entity header requires 'extensible'."]],
+       []],
+      [119,"BDEF","Advanced","RAP BDEF","Declare Foreign Entity for Cross-BO Responses","Declare 'foreign entity I_SalesOrderTP;' in the BDEF header so your behavior pool can map/report FAILED and REPORTED responses for I_SalesOrderTP.","Syntax: foreign entity I_SalesOrderTP;",
+       "managed implementation in class zbp_i_travel unique;\nstrict ( 2 );\n// Declare foreign entity I_SalesOrderTP\ndefine behavior for ZI_Travel alias Travel persistent table ztravel { create; }",
+       "managed implementation in class zbp_i_travel unique;\nstrict ( 2 );\nforeign entity I_SalesOrderTP;\ndefine behavior for ZI_Travel alias Travel persistent table ztravel { create; }",
+       [["foreign\\s+entity\\s+i_salesordertp\\s*;","E339: Missing 'foreign entity I_SalesOrderTP;'."]],
+       []],
+      [120,"BDEF","Advanced","RAP BDEF","Define Own Authorization Context in BDEF","Declare 'define own authorization context { ''Z_AGENCY''; }' in the BDEF header to document PFCG authorization objects checked by the BO.","Syntax: define own authorization context { 'Z_AGENCY'; }",
+       "managed implementation in class zbp_i_travel unique;\nstrict ( 2 );\n// Define own authorization context for Z_AGENCY\n",
+       "managed implementation in class zbp_i_travel unique;\nstrict ( 2 );\ndefine own authorization context {\n  'Z_AGENCY';\n}",
+       [["define\\s+own\\s+authorization\\s+context","E340: Missing 'define own authorization context { ... }'."],["'z_agency'\\s*;","E341: List authorization object 'Z_AGENCY'; inside the context."]],
+       []],
+      [121,"BDEF","Advanced","RAP BDEF","Enable Privileged Mode in BDEF (with privileged mode)","Define authorization context NoCheckWhenPrivileged for 'Z_AGENCY' and enable 'with privileged mode disabling NoCheckWhenPrivileged;' in the BDEF header.","Syntax: define authorization context NoCheckWhenPrivileged { 'Z_AGENCY'; } with privileged mode disabling NoCheckWhenPrivileged;",
+       "managed implementation in class zbp_i_travel unique;\nstrict ( 2 );\n// Define context and enable privileged mode\n",
+       "managed implementation in class zbp_i_travel unique;\nstrict ( 2 );\ndefine authorization context NoCheckWhenPrivileged {\n  'Z_AGENCY';\n}\nwith privileged mode disabling NoCheckWhenPrivileged;",
+       [["define\\s+authorization\\s+context\\s+nocheckwhenprivileged","E342: Missing 'define authorization context NoCheckWhenPrivileged'."],["with\\s+privileged\\s+mode\\s+disabling\\s+nocheckwhenprivileged\\s*;","E343: Missing 'with privileged mode disabling NoCheckWhenPrivileged;'."]],
        []]
     ];
 
