@@ -129,8 +129,6 @@
               <h2 id="q-title" class="text-base sm:text-lg font-bold text-[var(--foreground)]"></h2>
               <p id="q-prompt" class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed"></p>
             </div>
-
-            <div id="q-hint-box" class="hidden rounded-xl border border-[var(--warning)] bg-[var(--background)] p-3 text-xs text-[var(--foreground)] leading-relaxed"></div>
           </div>
 
           <!-- Code Editor Toolbar & Input -->
@@ -149,7 +147,14 @@
               </button>
             </div>
           </div>
-          <div class="flex bg-[var(--background)]">
+          <div class="relative flex bg-[var(--background)]">
+            <div id="q-hint-box" class="hidden absolute top-2 right-3 z-30 max-w-sm sm:max-w-md rounded-xl border border-[var(--warning)] bg-[var(--card)] p-3 shadow-lg text-xs text-[var(--foreground)] space-y-1.5">
+              <div class="flex items-center justify-between gap-3 font-semibold text-[var(--warning)]">
+                <span>Hint</span>
+                <button type="button" onclick="toggleHint()" class="px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer leading-none">&times;</button>
+              </div>
+              <p id="q-hint-text" class="leading-relaxed text-[var(--foreground)]"></p>
+            </div>
             <div id="line-numbers" aria-hidden="true" class="select-none py-3 px-2.5 text-right font-mono text-xs leading-relaxed text-[var(--muted-foreground)] border-r border-[var(--border)] bg-[var(--card)] min-w-[2.5rem] overflow-hidden">1</div>
             <textarea id="code-editor" spellcheck="false" rows="12" oninput="syncLineNumbers();markDirty();" onscroll="syncEditorScroll()" onkeydown="handleEditorKeys(event)" class="w-full p-3 font-mono text-xs leading-relaxed bg-[var(--background)] text-[var(--code-foreground)] focus:outline-none resize-y" placeholder="Write your SAP RAP / EML / CDS / BDEF code here..."></textarea>
           </div>
@@ -1002,7 +1007,8 @@
       document.getElementById('q-title').textContent = q.title;
       document.getElementById('q-prompt').textContent = q.prompt;
       document.getElementById('q-hint-box').classList.add('hidden');
-      document.getElementById('q-hint-box').textContent = 'Hint: ' + q.hint;
+      const ht = document.getElementById('q-hint-text');
+      if (ht) ht.textContent = q.hint;
       document.getElementById('code-editor').value = q.tpl;
       syncLineNumbers();
       setConsole('Ready', 'Click "Compile & Execute" (or press Ctrl+Enter) to validate syntax, RAP rules, and simulated execution.', 'neutral');
