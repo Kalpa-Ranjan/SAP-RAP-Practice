@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAP RAP 113 Coding Challenges &amp; Simulator</title>
+  <title>SAP RAP 115 Coding Challenges &amp; Simulator</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -46,7 +46,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-[var(--foreground)] truncate">SAP RAP Workbench</h1>
-            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">113 Challenges</span>
+            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">115 Challenges</span>
           </div>
           <p class="hidden sm:block text-xs text-[var(--muted-foreground)] truncate">
             CDS &bull; BDEF &bull; EML &bull; Drafts &bull; DCL &bull; Events &bull; AMDP &bull; Clean Core
@@ -57,7 +57,7 @@
       <!-- Shell Search + Progress + Actions -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <div class="flex items-center gap-2 px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)]">
-          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 113 Solved</span>
+          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 115 Solved</span>
           <div class="hidden sm:block w-16 h-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
             <div id="progress-bar" class="h-full bg-[var(--success)] transition-all duration-300" style="width: 0%"></div>
           </div>
@@ -821,6 +821,16 @@
        "@VDM.viewType: #CONSUMPTION\n// Define ZC_Travel_Report selecting from ZI_Travel_Composite\n",
        "@VDM.viewType: #CONSUMPTION\n@AccessControl.authorizationCheck: #CHECK\ndefine view entity ZC_Travel_Report\n  as select from ZI_Travel_Composite\n{\n  @UI.lineItem: [{ position: 10 }]\n  key TravelId,\n      AgencyName,\n      TotalPrice\n}",
        [["@vdm\\.viewtype\\s*:\\s*#consumption","E326: Missing '@VDM.viewType: #CONSUMPTION'."],["define\\s+view\\s+entity\\s+zc_travel_report","E327: Missing 'define view entity ZC_Travel_Report'."],["as\\s+select\\s+from\\s+zi_travel_composite","E328: Must select from 'ZI_Travel_Composite'."],["@ui\\.lineitem","E329: Add '@UI.lineItem' annotation."]],
+       []],
+      [114,"SERVICE","Intermediate","ABAP Cloud","Define an Application Job Class (IF_APJ_RT_RUN)","Define ABAP Cloud job class zcl_travel_close_job implementing if_apj_rt_run with public parameter attribute p_agency TYPE /dmo/agency_id.","Modern ABAP Cloud Application Jobs implement IF_APJ_RT_RUN and declare selection parameters as PUBLIC SECTION attributes.",
+       "CLASS zcl_travel_close_job DEFINITION PUBLIC FINAL CREATE PUBLIC.\n  PUBLIC SECTION.\n    \" Implement if_apj_rt_run and declare p_agency\nENDCLASS.",
+       "CLASS zcl_travel_close_job DEFINITION PUBLIC FINAL CREATE PUBLIC.\n  PUBLIC SECTION.\n    INTERFACES if_apj_rt_run.\n    DATA p_agency TYPE /dmo/agency_id.\nENDCLASS.",
+       [["interfaces\\s+if_apj_rt_run\\s*\\.","E330: Missing 'INTERFACES if_apj_rt_run.'."],["data\\s+p_agency\\s+type\\s+/dmo/agency_id\\s*\\.","E331: Declare public attribute 'DATA p_agency TYPE /dmo/agency_id.'."]],
+       []],
+      [115,"SERVICE","Intermediate","ABAP RAP","Execute RAP EML Inside Application Job","Inside METHOD if_apj_rt_run~execute., run MODIFY ENTITIES OF zi_travel executing approveTravel on TravelId '00000001' and commit with COMMIT ENTITIES RESPONSE OF zi_travel.","Background Application Jobs are standalone RAP consumers—call MODIFY ENTITIES followed by COMMIT ENTITIES.",
+       "METHOD if_apj_rt_run~execute.\n  \" Run MODIFY ENTITIES OF zi_travel and COMMIT ENTITIES\nENDMETHOD.",
+       "METHOD if_apj_rt_run~execute.\n  MODIFY ENTITIES OF zi_travel\n    ENTITY Travel\n      EXECUTE approveTravel FROM VALUE #( ( TravelId = '00000001' ) )\n    FAILED DATA(lt_failed)\n    REPORTED DATA(lt_reported).\n  COMMIT ENTITIES\n    RESPONSE OF zi_travel\n    FAILED DATA(lt_save_fail)\n    REPORTED DATA(lt_save_rep).\nENDMETHOD.",
+       [["method\\s+if_apj_rt_run~execute\\.","E332: Must be inside 'METHOD if_apj_rt_run~execute.'."],["modify\\s+entities\\s+of\\s+zi_travel","E333: Missing 'MODIFY ENTITIES OF zi_travel'."],["commit\\s+entities\\s+response\\s+of\\s+zi_travel","E334: Standalone Application Job must call 'COMMIT ENTITIES RESPONSE OF zi_travel'."]],
        []]
     ];
 
@@ -952,7 +962,7 @@
       { key: 'UNMANAGED', label: '8. Unmanaged & Drafts',            range: 'Q71–80' },
       { key: 'AUTH',      label: '9. DCL, Auth & Events',            range: 'Q81–90' },
       { key: 'CLEANCORE', label: '10. Clean Core, AMDP & ACDOCA/U',  range: 'Q91–100' },
-      { key: 'SERVICE',   label: '11. Service, DDIC & VDM',        range: 'Q101–113' }
+      { key: 'SERVICE',   label: '11. Service, DDIC, VDM & Jobs', range: 'Q101–115' }
     ];
     let selectedCat = 'CDS';
     let sidebarOpen = true;
