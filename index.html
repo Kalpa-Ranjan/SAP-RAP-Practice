@@ -964,17 +964,17 @@
     }
 
     const CATEGORIES = [
-      { key: 'CDS',       label: '1. CDS & Associations',            range: 'Q1–10' },
+      { key: 'ACTION',    label: '1. Actions, Features & Numbering', range: 'Q61–70' },
       { key: 'BDEF',      label: '2. Behavior Definition',           range: 'Q11–20' },
-      { key: 'READ',      label: '3. EML Read Entities',             range: 'Q21–30' },
-      { key: 'MODIFY',    label: '4. EML Create/Update/Delete',      range: 'Q31–40' },
-      { key: 'COMMIT',    label: '5. Save Sequence & Commit',        range: 'Q41–50' },
+      { key: 'CDS',       label: '3. CDS & Associations',            range: 'Q1–10' },
+      { key: 'CLEANCORE', label: '4. Clean Core, AMDP & ACDOCA/U',   range: 'Q91–100' },
+      { key: 'AUTH',      label: '5. DCL, Auth & Events',            range: 'Q81–90' },
       { key: 'LOGIC',     label: '6. Determinations & Validations',  range: 'Q51–60' },
-      { key: 'ACTION',    label: '7. Actions, Features & Numbering', range: 'Q61–70' },
-      { key: 'UNMANAGED', label: '8. Unmanaged & Drafts',            range: 'Q71–80' },
-      { key: 'AUTH',      label: '9. DCL, Auth & Events',            range: 'Q81–90' },
-      { key: 'CLEANCORE', label: '10. Clean Core, AMDP & ACDOCA/U',  range: 'Q91–100' },
-      { key: 'SERVICE',   label: '11. Service, DDIC, VDM & Jobs', range: 'Q101–115' }
+      { key: 'MODIFY',    label: '7. EML Create/Update/Delete',      range: 'Q31–40' },
+      { key: 'READ',      label: '8. EML Read Entities',             range: 'Q21–30' },
+      { key: 'COMMIT',    label: '9. Save Sequence & Commit',        range: 'Q41–50' },
+      { key: 'SERVICE',   label: '10. Service, DDIC, VDM & Jobs',    range: 'Q101–115' },
+      { key: 'UNMANAGED', label: '11. Unmanaged & Drafts',           range: 'Q71–80' }
     ];
     let selectedCat = 'CDS';
     let sidebarOpen = true;
@@ -1098,8 +1098,11 @@
         catGrid.appendChild(card);
       });
 
-      // Determine Question items to show in Left Bar
-      const tiles = filteredAll.filter(q => q.cat === selectedCat);
+      // Determine Question items to show in Left Bar (sorted Beginner -> Intermediate -> Advanced, then ID)
+      const diffRank = { Beginner: 1, Intermediate: 2, Advanced: 3 };
+      const tiles = filteredAll
+        .filter(q => q.cat === selectedCat)
+        .sort((a, b) => (diffRank[a.diff] - diffRank[b.diff]) || (a.id - b.id));
       const activeCatObj = CATEGORIES.find(c => c.key === selectedCat);
       if (heading) {
         const headingText = activeCatObj ? activeCatObj.label + ' (' + activeCatObj.range + ')' : '';
