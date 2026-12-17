@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAP RAP 125 Coding Challenges &amp; Simulator</title>
+  <title>SAP RAP 128 Coding Challenges &amp; Simulator</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -46,7 +46,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-[var(--foreground)] truncate">SAP RAP Workbench</h1>
-            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">125 Challenges</span>
+            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">128 Challenges</span>
           </div>
           <p class="hidden sm:block text-xs text-[var(--muted-foreground)] truncate">
             CDS &bull; BDEF &bull; EML &bull; Drafts &bull; DCL &bull; Events &bull; AMDP &bull; Clean Core
@@ -57,7 +57,7 @@
       <!-- Shell Search + Progress + Actions -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <div class="flex items-center gap-2 px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)]">
-          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 125 Solved</span>
+          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 128 Solved</span>
           <div class="hidden sm:block w-16 h-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
             <div id="progress-bar" class="h-full bg-[var(--success)] transition-all duration-300" style="width: 0%"></div>
           </div>
@@ -897,6 +897,23 @@
        "\" Trigger controlled bgPF operation\n",
        "DATA(lo_proc) = cl_bgmc_process_factory=>get_default( )->create( ).\nlo_proc->set_name( 'Z_RAP_BGPF_TASK' ).\nlo_proc->set_operation( lo_op ).\nlo_proc->save_for_execution( ).",
        [["cl_bgmc_process_factory=>get_default","E351: Missing 'cl_bgmc_process_factory=>get_default( )'."],["->set_operation","E352: Assign operation via '->set_operation( ... )'."],["->save_for_execution","E353: Persist task via '->save_for_execution( )'."]],
+       []],
+
+      // === Advanced F4 Value Help (126-128) ===
+      [126,"CDS","Intermediate","CDS DDL","Dependent F4 Help with additionalBinding","In ZC_Booking, add @Consumption.valueHelpDefinition on ConnectionId referencing /DMO/I_Connection (ConnectionID) with additionalBinding filtering AirlineID by CarrierId.","Syntax: additionalBinding: [{ localElement: 'CarrierId', element: 'AirlineID' }]",
+       "define view entity ZC_Booking as projection on ZI_Booking {\n  key TravelId,\n  key BookingId,\n      CarrierId,\n      // Add dependent F4 help on ConnectionId\n      ConnectionId\n}",
+       "define view entity ZC_Booking as projection on ZI_Booking {\n  key TravelId,\n  key BookingId,\n      CarrierId,\n      @Consumption.valueHelpDefinition: [{\n        entity: { name: '/DMO/I_Connection', element: 'ConnectionID' },\n        additionalBinding: [{ localElement: 'CarrierId', element: 'AirlineID' }]\n      }]\n      ConnectionId\n}",
+       [["@consumption\\.valuehelpdefinition","E354: Missing '@Consumption.valueHelpDefinition'."],["/dmo/i_connection","E355: Reference '/DMO/I_Connection'."],["additionalbinding","E356: Add 'additionalBinding' to filter by CarrierId."]],
+       []],
+      [127,"CDS","Beginner","CDS DDL","Render F4 Value Help as Dropdown (#XS)","Annotate Value Help view ZI_Status_VH with @ObjectModel.resultSet.sizeCategory: #XS so Fiori displays F4 help as a dropdown list.","Syntax: @ObjectModel.resultSet.sizeCategory: #XS",
+       "// Add dropdown sizeCategory annotation\ndefine view entity ZI_Status_VH\n  as select from zstatus_t\n{\n  key status_code as StatusCode,\n      status_text as StatusText\n}",
+       "@ObjectModel.resultSet.sizeCategory: #XS\ndefine view entity ZI_Status_VH\n  as select from zstatus_t\n{\n  key status_code as StatusCode,\n      status_text as StatusText\n}",
+       [["@objectmodel\\.resultset\\.sizecategory\\s*:\\s*#xs","E357: Missing '@ObjectModel.resultSet.sizeCategory: #XS'."],["define\\s+view\\s+entity\\s+zi_status_vh","E358: Missing 'define view entity ZI_Status_VH'."]],
+       []],
+      [128,"CDS","Intermediate","CDS DDL","Show Text Description in F4 & UI (#TEXT_FIRST)","On CarrierId in ZC_Booking, add @ObjectModel.text.element: ['CarrierName'] and @UI.textArrangement: #TEXT_FIRST to display description + code.","Use @ObjectModel.text.element: ['CarrierName'] and @UI.textArrangement: #TEXT_FIRST.",
+       "define view entity ZC_Booking as projection on ZI_Booking {\n  key TravelId,\n  key BookingId,\n      // Add text.element & textArrangement\n      CarrierId,\n      _Carrier.Name as CarrierName\n}",
+       "define view entity ZC_Booking as projection on ZI_Booking {\n  key TravelId,\n  key BookingId,\n      @ObjectModel.text.element: ['CarrierName']\n      @UI.textArrangement: #TEXT_FIRST\n      CarrierId,\n      _Carrier.Name as CarrierName\n}",
+       [["@objectmodel\\.text\\.element\\s*:\\s*\\[\\s*'carriername'\\s*\\]","E359: Missing \"@ObjectModel.text.element: ['CarrierName']\"."],["@ui\\.textarrangement\\s*:\\s*#text_first","E360: Missing '@UI.textArrangement: #TEXT_FIRST'."]],
        []]
     ];
 
@@ -1034,7 +1051,7 @@
 
     const FLOW_ORDER = {
       DDIC:      [107, 108, 109, 110, 111, 112, 113],
-      CDS:       [1, 2, 3, 122, 4, 5, 6, 7, 8, 9, 102, 105, 10],
+      CDS:       [1, 2, 3, 122, 4, 5, 6, 7, 8, 126, 127, 128, 9, 102, 105, 10],
       MODIFY:    [31, 32, 33, 123, 34, 35, 36, 37, 38, 39, 40],
       CLEANCORE: [91, 92, 93, 94, 95, 96, 124, 97, 98, 99, 100],
       SERVICE:   [101, 106, 114, 115, 125]
