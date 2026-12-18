@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAP RAP 216 Coding Challenges &amp; Simulator</title>
+  <title>SAP RAP 231 Coding Challenges &amp; Simulator</title>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
   <link rel="dns-prefetch" href="https://www.gstatic.com" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
@@ -49,7 +49,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-[var(--foreground)] truncate">SAP RAP Workbench</h1>
-            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">216 Challenges</span>
+            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">231 Challenges</span>
           </div>
         </div>
       </div>
@@ -57,7 +57,7 @@
       <!-- Shell Search + Progress + Actions -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <div class="flex items-center gap-2 px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)]">
-          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 216 Solved</span>
+          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 231 Solved</span>
           <div class="hidden sm:block w-16 h-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
             <div id="progress-bar" class="h-full bg-[var(--success)] transition-all duration-300" style="width: 0%"></div>
           </div>
@@ -223,7 +223,7 @@
           &copy; 2026 Kalpa Behera &bull; Open Source (<a href="https://github.com/Kalpa-Ranjan/SAP-RAP-Practice/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline">MIT License</a>) &bull; <a href="https://github.com/Kalpa-Ranjan/SAP-RAP-Practice" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline">GitHub Repo</a>
         </div>
         <p class="leading-relaxed">
-          <strong>Legal &amp; Educational Disclaimer:</strong> This SAP RAP Workbench (216 Challenges) is an independent educational tool and client-side syntax/buffer simulator provided &ldquo;as is&rdquo; without warranty of any kind. It does not connect to an SAP NetWeaver / ABAP Cloud kernel.
+          <strong>Legal &amp; Educational Disclaimer:</strong> This SAP RAP Workbench (231 Challenges) is an independent educational tool and client-side syntax/buffer simulator provided &ldquo;as is&rdquo; without warranty of any kind. It does not connect to an SAP NetWeaver / ABAP Cloud kernel.
         </p>
         <p class="leading-relaxed">
           <strong>Trademarks:</strong> SAP, ABAP, SAP S/4HANA, SAP BTP, and SAP Fiori are trademarks or registered trademarks of SAP SE. This project is not affiliated with, endorsed by, or sponsored by SAP SE.
@@ -1376,6 +1376,83 @@
        "// Add @AbapCatalog.extensibility annotation for C0 release\ndefine view entity ZI_Travel_Base\n  as select from ztravel as _Travel\n{\n  key _Travel.travel_id as TravelId,\n      _Travel.agency_id as AgencyId\n}",
        "@AbapCatalog.extensibility: {\n  extensible: true,\n  elementSuffix: 'ZZ',\n  allowNewDatasources: false,\n  dataSources: ['_Travel']\n}\ndefine view entity ZI_Travel_Base\n  as select from ztravel as _Travel\n{\n  key _Travel.travel_id as TravelId,\n      _Travel.agency_id as AgencyId\n}",
        [["@abapcatalog\\.extensibility","E620: Add @AbapCatalog.extensibility annotation."],["extensible\\s*:\\s*true","E621: Set extensible: true."],["elementsuffix","E622: Specify elementSuffix (e.g. 'ZZ')."],["datasources\\s*:\\s*\\[\\s*'_travel'\\s*\\]","E623: List allowed dataSources: ['_Travel']."]],
+       []],
+
+      // === Complete EML Clauses & BDEF Derived Types Adjusted Into Existing Topics (217-231) ===
+      [217,"READ","Intermediate","ABAP EML","Execute EML Function With FUNCTION IMPORT/REQUEST/RESULT, %data & %op","Declare derived types (FUNCTION IMPORT, FUNCTION REQUEST, FUNCTION RESULT, READ RESULT) accessing %data and %op, and execute read-only function calcDays inside READ ENTITIES OF ZI_Travel ... EXECUTE ... REQUEST ... RESULT.","Read-only RAP functions execute inside READ ENTITIES ... EXECUTE fn FROM ... REQUEST ... RESULT ...",
+       "\" Declare FUNCTION IMPORT/REQUEST/RESULT and READ RESULT types; execute calcDays\nDATA ls_fn_in  TYPE STRUCTURE FOR FUNCTION IMPORT ZI_Travel~calcDays.",
+       "DATA ls_fn_in  TYPE STRUCTURE FOR FUNCTION IMPORT ZI_Travel~calcDays.\nDATA ls_fn_req TYPE STRUCTURE FOR FUNCTION REQUEST ZI_Travel~calcDays.\nDATA lt_fn_res TYPE TABLE FOR FUNCTION RESULT ZI_Travel~calcDays.\nDATA lt_rd_res TYPE TABLE FOR READ RESULT ZI_Travel.\nDATA(ls_data) = lt_rd_res[ 1 ]-%data.\nREAD ENTITIES OF ZI_Travel\n  ENTITY Travel\n  EXECUTE calcDays FROM VALUE #( ( %tky = ls_fn_in-%tky ) )\n  REQUEST ls_fn_req\n  RESULT lt_fn_res.\n\" %op is inspected inside permission/feature handlers",
+       [["function\\s+import","E624: Declare TYPE STRUCTURE FOR FUNCTION IMPORT."],["function\\s+request","E625: Declare FUNCTION REQUEST."],["function\\s+result","E626: Declare TABLE FOR FUNCTION RESULT."],["read\\s+result","E627: Declare TABLE FOR READ RESULT."],["%data","E628: Reference %data payload group."],["execute\\s+calcdays","E629: Call EXECUTE calcDays inside READ ENTITIES."]],
+       []],
+      [218,"READ","Advanced","ABAP EML","Dynamic READ ENTITIES OPERATIONS & FORWARDING PRIVILEGED","Declare dynamic retrieval table (abp_behv_retrievals_tab), TYPE REQUEST FOR, TYPE RESPONSE FOR, and TYPE TABLE FOR HIERARCHY, then invoke READ ENTITIES FORWARDING PRIVILEGED OPERATIONS lt_retr.","Dynamic EML reads pass abp_behv_retrievals_tab to READ ENTITIES OPERATIONS; projection BOs forward privileged access via FORWARDING PRIVILEGED.",
+       "\" Declare REQUEST FOR, RESPONSE FOR, HIERARCHY and call READ ENTITIES FORWARDING PRIVILEGED OPERATIONS",
+       "DATA lt_retr TYPE abp_behv_retrievals_tab.\nDATA ls_req  TYPE REQUEST FOR ZI_Travel.\nDATA ls_resp TYPE RESPONSE FOR ZI_Travel.\nDATA lt_hier TYPE TABLE FOR HIERARCHY ZI_Travel.\nREAD ENTITIES FORWARDING PRIVILEGED\n  OPERATIONS lt_retr\n  FAILED DATA(lt_f)\n  REPORTED DATA(lt_r).",
+       [["type\\s+request\\s+for","E630: Declare TYPE REQUEST FOR."],["type\\s+response\\s+for","E631: Declare TYPE RESPONSE FOR."],["type\\s+table\\s+for\\s+hierarchy","E632: Declare TYPE TABLE FOR HIERARCHY."],["forwarding\\s+privileged","E633: Add FORWARDING PRIVILEGED clause."],["operations\\s+lt_retr","E634: Pass dynamic OPERATIONS lt_retr."]],
+       []],
+      [219,"READ","Advanced","ABAP EML","GET PERMISSIONS (ONLY GLOBAL/INSTANCE FEATURES & AUTH)","Declare PERMISSIONS KEY, PERMISSIONS REQUEST (%delete, %assoc, %features), PERMISSIONS RESULT (%global, %own, %perm), and execute GET PERMISSIONS ONLY INSTANCE FEATURES and GET PERMISSIONS ONLY GLOBAL AUTHORIZATION.","GET PERMISSIONS inspects dynamic authorization & feature flags via ONLY INSTANCE/GLOBAL and ONLY FEATURES/AUTHORIZATION.",
+       "\" Declare PERMISSIONS KEY/REQUEST/RESULT and call GET PERMISSIONS ONLY INSTANCE FEATURES & ONLY GLOBAL AUTHORIZATION",
+       "DATA lt_pkey TYPE TABLE FOR PERMISSIONS KEY ZI_Travel.\nDATA ls_preq TYPE STRUCTURE FOR PERMISSIONS REQUEST ZI_Travel.\nDATA ls_pres TYPE STRUCTURE FOR PERMISSIONS RESULT ZI_Travel.\nls_preq-%delete = if_abap_behv=>mk-on.\nls_preq-%assoc-_Booking = if_abap_behv=>mk-on.\nGET PERMISSIONS ONLY INSTANCE FEATURES OF ZI_Travel\n  ENTITY Travel FROM lt_pkey REQUEST ls_preq RESULT ls_pres\n  FAILED DATA(lt_pf) REPORTED DATA(lt_pr).\nGET PERMISSIONS ONLY GLOBAL AUTHORIZATION ENTITY Travel\n  REQUEST ls_preq RESULT DATA(ls_gres).\n\" Result exposes ls_pres-%global-%features and ls_pres-%own-%perm",
+       [["permissions\\s+key","E635: Declare PERMISSIONS KEY."],["permissions\\s+request","E636: Declare PERMISSIONS REQUEST."],["permissions\\s+result","E637: Declare PERMISSIONS RESULT."],["get\\s+permissions\\s+only\\s+instance\\s+features","E638: Call GET PERMISSIONS ONLY INSTANCE FEATURES."],["only\\s+global\\s+authorization","E639: Also check ONLY GLOBAL AUTHORIZATION."],["%assoc-","E640: Request %assoc permission flag."],["%delete","E641: Request %delete permission flag."]],
+       []],
+      [220,"MODIFY","Intermediate","ABAP EML","Instance Locking With SET LOCKS & SET ENTITIES BLOCKED/UNBLOCKED","Lock Travel '00000001' using SET LOCKS OF ZI_Travel ENTITY Travel FROM ..., then block and unblock self EML re-entry using SET ENTITIES OF ZI_Travel ENTITY Travel BLOCKED / UNBLOCKED.","SET LOCKS acquires exclusive locks; SET ENTITIES ... BLOCKED / UNBLOCKED guards internal phases inside a behavior pool.",
+       "\" Acquire pessimistic lock via SET LOCKS and toggle SET ENTITIES BLOCKED / UNBLOCKED",
+       "SET LOCKS OF ZI_Travel\n  ENTITY Travel FROM VALUE #( ( TravelId = '00000001' ) )\n  FAILED DATA(lt_lk_f)\n  REPORTED DATA(lt_lk_r).\nSET ENTITIES OF ZI_Travel ENTITY Travel BLOCKED.\nSET ENTITIES OF ZI_Travel ENTITY Travel UNBLOCKED.",
+       [["set\\s+locks\\s+of\\s+zi_travel","E642: Call SET LOCKS OF ZI_Travel."],["set\\s+entities\\s+of\\s+zi_travel.*blocked","E643: Block EML access with SET ENTITIES ... BLOCKED."],["set\\s+entities\\s+of\\s+zi_travel.*unblocked","E644: Re-enable EML access with SET ENTITIES ... UNBLOCKED."]],
+       []],
+      [221,"MODIFY","Advanced","ABAP EML","Dynamic MODIFY ENTITIES FORWARDING PRIVILEGED OPERATIONS","Execute dynamic EML changes via abp_behv_changes_tab using MODIFY ENTITIES FORWARDING PRIVILEGED OPERATIONS lt_chg capturing MAPPED, FAILED, REPORTED.","Dynamic MODIFY uses abp_behv_changes_tab with OPERATIONS.",
+       "DATA lt_chg TYPE abp_behv_changes_tab.\n\" Call MODIFY ENTITIES FORWARDING PRIVILEGED OPERATIONS lt_chg",
+       "DATA lt_chg TYPE abp_behv_changes_tab.\nMODIFY ENTITIES FORWARDING PRIVILEGED\n  OPERATIONS lt_chg\n  MAPPED DATA(lt_m)\n  FAILED DATA(lt_f)\n  REPORTED DATA(lt_r).",
+       [["abp_behv_changes_tab","E645: Type dynamic table as abp_behv_changes_tab."],["modify\\s+entities\\s+forwarding\\s+privileged","E646: Add FORWARDING PRIVILEGED to MODIFY ENTITIES."],["operations\\s+lt_chg","E647: Pass OPERATIONS lt_chg."]],
+       []],
+      [222,"MODIFY","Advanced","ABAP RAP","Short-Form MODIFY AUGMENTING ENTITY With RELATING TO BY & %other","Inside augment_update, run short-form MODIFY AUGMENTING ENTITY ZI_Travel UPDATE SET FIELDS WITH lt_upd RELATING TO lt_rel BY lt_rel_map, and append a general message to reported-%other.","RELATING TO ... BY maps augmented messages back to caller; reported-%other holds general instance-independent messages.",
+       "METHOD augment_update.\n  \" Use short form MODIFY AUGMENTING ENTITY ... RELATING TO ... BY ... and reported-%other\nENDMETHOD.",
+       "METHOD augment_update.\n  MODIFY AUGMENTING ENTITY ZI_Travel\n    UPDATE SET FIELDS WITH lt_upd\n    RELATING TO lt_rel BY lt_rel_map.\n  APPEND new_message_with_text( severity = if_abap_behv_message=>severity-info text = 'Augmented' ) TO reported-%other.\nENDMETHOD.",
+       [["modify\\s+augmenting\\s+entity\\s+zi_travel","E648: Use short form MODIFY AUGMENTING ENTITY ZI_Travel."],["relating\\s+to\\s+lt_rel\\s+by\\s+lt_rel_map","E649: Link augmented index mapping with RELATING TO lt_rel BY lt_rel_map."],["reported-%other","E650: Append unbound message to reported-%other."]],
+       []],
+      [223,"MODIFY","Advanced","ABAP RAP","Secondary Keys (cid/draft/entity/id/pid) & %pky/%pre/%tmp/%skey","Look up rows in BDEF derived tables using secondary keys KEY cid, KEY draft, KEY entity, KEY id, and KEY pid, plus understand %pky, %pre, %tmp, and %skey.","BDEF derived tables expose secondary sorted/hashed keys: cid, draft, entity, id, pid.",
+       "\" Read derived tables using secondary keys cid, draft, entity, id, pid and late-numbering components %pky/%pre/%tmp/%skey",
+       "DATA(ls_by_cid)    = lt_mapped-travel[ KEY cid    COMPONENTS %cid = 'C1' ].\nDATA(ls_by_draft)  = lt_read[   KEY draft  COMPONENTS TravelId = '1' %is_draft = if_abap_behv=>mk-on ].\nDATA(ls_by_entity) = lt_read[   KEY entity COMPONENTS TravelId = '1' ].\nDATA(ls_by_id)     = lt_read[   KEY id     COMPONENTS %tky = ls_tky ].\nDATA(ls_by_pid)    = lt_mapped-travel[ KEY pid COMPONENTS %pid = lv_pid ].\n\" Late numbering derived types also expose %pky, %pre, %tmp and %skey",
+       [["key\\s+cid\\s+components","E651: Lookup via KEY cid COMPONENTS."],["key\\s+draft\\s+components","E652: Lookup via KEY draft COMPONENTS."],["key\\s+entity\\s+components","E653: Lookup via KEY entity COMPONENTS."],["key\\s+id\\s+components","E654: Lookup via KEY id COMPONENTS."],["key\\s+pid\\s+components","E655: Lookup via KEY pid COMPONENTS."]],
+       []],
+      [224,"LOGIC","Intermediate","ABAP RAP","Action Derived Types, EARLY Responses, %foreign & %chg","Declare ACTION IMPORT, ACTION REQUEST, ACTION RESULT, plus FAILED EARLY, MAPPED EARLY, REPORTED EARLY, and inspect %foreign / %chg in interaction-phase structures.","Handlers use EARLY response parameters (FAILED EARLY, MAPPED EARLY, REPORTED EARLY), %foreign for external BOs, and %chg for draft delta.",
+       "\" Declare ACTION IMPORT/REQUEST/RESULT, FAILED/MAPPED/REPORTED EARLY, %foreign, and %chg",
+       "DATA ls_act_in  TYPE STRUCTURE FOR ACTION IMPORT ZI_Travel~approve.\nDATA ls_act_req TYPE STRUCTURE FOR ACTION REQUEST ZI_Travel~approve.\nDATA lt_act_res TYPE TABLE FOR ACTION RESULT ZI_Travel~approve.\nDATA ls_fe TYPE FAILED EARLY ZI_Travel.\nDATA ls_me TYPE MAPPED EARLY ZI_Travel.\nDATA ls_re TYPE REPORTED EARLY ZI_Travel.\nls_re-%foreign = VALUE #( ).\n\" %chg holds draft key + %control delta in save sequence",
+       [["action\\s+import","E656: Declare STRUCTURE FOR ACTION IMPORT."],["action\\s+request","E657: Declare STRUCTURE FOR ACTION REQUEST."],["action\\s+result","E658: Declare TABLE FOR ACTION RESULT."],["failed\\s+early","E659: Declare FAILED EARLY."],["mapped\\s+early","E660: Declare MAPPED EARLY."],["reported\\s+early","E661: Declare REPORTED EARLY."],["%foreign","E662: Reference %foreign structure."]],
+       []],
+      [225,"LOGIC","Advanced","ABAP RAP","Authorization & Feature Control Derived Types (GLOBAL & INSTANCE)","Declare derived types for GLOBAL/INSTANCE FEATURES (KEY/REQUEST/RESULT) and GLOBAL/INSTANCE AUTHORIZATION (KEY/REQUEST/RESULT) in a behavior handler.","Complete feature & authorization derived types cover GLOBAL and INSTANCE variants with KEY, REQUEST, RESULT.",
+       "\" Declare FEATURES KEY/REQUEST/RESULT & AUTHORIZATION KEY/REQUEST/RESULT (GLOBAL & INSTANCE)",
+       "DATA lt_fkey TYPE TABLE FOR FEATURES KEY ZI_Travel.\nDATA ls_freq TYPE STRUCTURE FOR FEATURES REQUEST ZI_Travel.\nDATA lt_fres TYPE TABLE FOR FEATURES RESULT ZI_Travel.\nDATA ls_gfreq TYPE STRUCTURE FOR GLOBAL FEATURES REQUEST ZI_Travel.\nDATA ls_gfres TYPE STRUCTURE FOR GLOBAL FEATURES RESULT ZI_Travel.\nDATA lt_ikey TYPE TABLE FOR INSTANCE FEATURES KEY ZI_Travel.\nDATA ls_ireq TYPE STRUCTURE FOR INSTANCE FEATURES REQUEST ZI_Travel.\nDATA lt_ires TYPE TABLE FOR INSTANCE FEATURES RESULT ZI_Travel.\nDATA lt_akey TYPE TABLE FOR AUTHORIZATION KEY ZI_Travel.\nDATA ls_areq TYPE STRUCTURE FOR AUTHORIZATION REQUEST ZI_Travel.\nDATA lt_ares TYPE TABLE FOR AUTHORIZATION RESULT ZI_Travel.\nDATA ls_gareq TYPE STRUCTURE FOR GLOBAL AUTHORIZATION REQUEST ZI_Travel.\nDATA ls_gares TYPE STRUCTURE FOR GLOBAL AUTHORIZATION RESULT ZI_Travel.\nDATA lt_iakey TYPE TABLE FOR INSTANCE AUTHORIZATION KEY ZI_Travel.\nDATA ls_iareq TYPE STRUCTURE FOR INSTANCE AUTHORIZATION REQUEST ZI_Travel.\nDATA lt_iares TYPE TABLE FOR INSTANCE AUTHORIZATION RESULT ZI_Travel.",
+       [["global\\s+features\\s+request","E663: Include GLOBAL FEATURES REQUEST."],["instance\\s+features\\s+result","E664: Include INSTANCE FEATURES RESULT."],["global\\s+authorization\\s+result","E665: Include GLOBAL AUTHORIZATION RESULT."],["instance\\s+authorization\\s+key","E666: Include INSTANCE AUTHORIZATION KEY."]],
+       []],
+      [226,"COMMIT","Advanced","ABAP EML","Late Numbering Block: COMMIT ENTITIES BEGIN ... CONVERT KEY ... END","Open a late-numbering save block with COMMIT ENTITIES BEGIN RESPONSES OF ZI_Travel, convert %pid using CONVERT KEY OF ZI_Travel FROM ... TO ..., and close with COMMIT ENTITIES END.","Late numbering resolves %pid to final key inside COMMIT ENTITIES BEGIN ... END.",
+       "\" Use COMMIT ENTITIES BEGIN RESPONSES OF ... CONVERT KEY OF ... COMMIT ENTITIES END",
+       "COMMIT ENTITIES BEGIN\n  RESPONSES OF ZI_Travel\n  FAILED DATA(lt_cf)\n  REPORTED DATA(lt_cr).\nCONVERT KEY OF ZI_Travel FROM ls_mapped-%pid TO ls_final.\nCOMMIT ENTITIES END.",
+       [["commit\\s+entities\\s+begin","E667: Open late-numbering save via COMMIT ENTITIES BEGIN."],["responses\\s+of\\s+zi_travel","E668: Capture RESPONSES OF ZI_Travel."],["convert\\s+key\\s+of\\s+zi_travel\\s+from","E669: Convert key via CONVERT KEY OF ZI_Travel FROM ... TO ...."],["commit\\s+entities\\s+end","E670: Close block with COMMIT ENTITIES END."]],
+       []],
+      [227,"COMMIT","Advanced","ABAP RAP","Saver Derived Types: CHANGE, EVENT & LATE Responses","Declare late-save saver derived types: TABLE FOR CHANGE, TABLE FOR EVENT, FAILED LATE, MAPPED LATE, and REPORTED LATE inside lsc_zi_travel.","Save sequence methods receive CHANGE, EVENT, and LATE response structures (FAILED LATE, MAPPED LATE, REPORTED LATE).",
+       "\" Declare CHANGE, EVENT, FAILED LATE, MAPPED LATE, REPORTED LATE",
+       "DATA lt_chg  TYPE TABLE FOR CHANGE ZI_Travel.\nDATA lt_evt  TYPE TABLE FOR EVENT ZI_Travel~StatusChanged.\nDATA ls_ml   TYPE MAPPED LATE ZI_Travel.\nDATA ls_fl   TYPE FAILED LATE ZI_Travel.\nDATA ls_rl   TYPE REPORTED LATE ZI_Travel.",
+       [["type\\s+table\\s+for\\s+change","E671: Declare TYPE TABLE FOR CHANGE."],["type\\s+table\\s+for\\s+event","E672: Declare TYPE TABLE FOR EVENT."],["mapped\\s+late","E673: Declare MAPPED LATE."],["failed\\s+late","E674: Declare FAILED LATE."],["reported\\s+late","E675: Declare REPORTED LATE."]],
+       []],
+      [228,"COMMIT","Advanced","ABAP RAP","BDEF Mapping & Control Indicators (MAPPING FROM ENTITY USING/CHANGING CONTROL)","Declare an indicator structure using INDICATORS SET STRUCTURE %control, then map entity fields to DB row via CORRESPONDING #( ls_upd MAPPING FROM ENTITY USING CONTROL ) and CHANGING CONTROL.","MAPPING FROM ENTITY applies BDEF field mapping; USING/CHANGING CONTROL preserves %control update masks.",
+       "\" Declare INDICATORS SET STRUCTURE %control and map via MAPPING FROM ENTITY USING/CHANGING CONTROL",
+       "DATA ls_ind TYPE ztravel_ctrl INDICATORS SET STRUCTURE %control.\nls_db = CORRESPONDING #( ls_upd MAPPING FROM ENTITY USING CONTROL ).\nls_db = CORRESPONDING #( ls_upd MAPPING FROM ENTITY CHANGING CONTROL ls_ind ).",
+       [["indicators\\s+set\\s+structure\\s+%control","E676: Declare INDICATORS SET STRUCTURE %control."],["mapping\\s+from\\s+entity\\s+using\\s+control","E677: Map with MAPPING FROM ENTITY USING CONTROL."],["mapping\\s+from\\s+entity\\s+changing\\s+control","E678: Track changed indicators via CHANGING CONTROL."]],
+       []],
+      [229,"UNMANAGED","Advanced","ABAP EML","Draft Edit With preserve_changes = abap_true","Execute the draft Edit action on TravelId '00000001' passing %param-preserve_changes = abap_true so an existing unsaved draft is preserved instead of overwritten.","%param-preserve_changes = abap_true prevents discarding an active user's existing draft.",
+       "MODIFY ENTITIES OF ZI_Travel\n  ENTITY Travel\n  \" Execute Edit passing %param-preserve_changes = abap_true",
+       "MODIFY ENTITIES OF ZI_Travel\n  ENTITY Travel\n  EXECUTE Edit FROM VALUE #( ( %key-TravelId = '00000001' %param-preserve_changes = abap_true ) )\n  RESULT DATA(lt_edit)\n  FAILED DATA(lt_f).",
+       [["execute\\s+edit\\s+from","E679: Call EXECUTE Edit FROM."],["%param-preserve_changes\\s*=\\s*abap_true","E680: Set %param-preserve_changes = abap_true."]],
+       []],
+      [230,"AUTH","Advanced","ABAP RAP","Bypass Classic Authority Checks (AUTHORITY-CHECK DISABLE BEGIN/END)","Wrap a legacy authorization call inside AUTHORITY-CHECK DISABLE BEGIN CONTEXT zctx_rap_auth. ... AUTHORITY-CHECK DISABLE END. when RAP already enforces authorization.","AUTHORITY-CHECK DISABLE suppresses classic checks inside blocks already secured by RAP.",
+       "\" Wrap call in AUTHORITY-CHECK DISABLE BEGIN CONTEXT ... END.",
+       "AUTHORITY-CHECK DISABLE BEGIN CONTEXT zctx_rap_auth.\n  CALL FUNCTION 'Z_LEGACY_CHECK'.\nAUTHORITY-CHECK DISABLE END.",
+       [["authority-check\\s+disable\\s+begin\\s+context","E681: Open block with AUTHORITY-CHECK DISABLE BEGIN CONTEXT."],["authority-check\\s+disable\\s+end","E682: Close block with AUTHORITY-CHECK DISABLE END."]],
+       []],
+      [231,"SERVICE","Advanced","ABAP Unit","Instantiate Handler Directly in Unit Test (CREATE OBJECT ... FOR TESTING)","In ABAP Unit test method test_validation_direct, instantiate the local handler class directly using CREATE OBJECT lo_handler FOR TESTING. and invoke its validation method.","CREATE OBJECT ... FOR TESTING enables direct white-box unit testing of RAP handler classes.",
+       "METHOD test_validation_direct.\n  DATA lo_handler TYPE REF TO lhc_travel.\n  \" Instantiate lo_handler FOR TESTING and call validate_dates\nENDMETHOD.",
+       "METHOD test_validation_direct.\n  DATA lo_handler TYPE REF TO lhc_travel.\n  DATA ls_failed   TYPE RESPONSE FOR FAILED EARLY ZI_Travel.\n  DATA ls_reported TYPE RESPONSE FOR REPORTED EARLY ZI_Travel.\n  CREATE OBJECT lo_handler FOR TESTING.\n  lo_handler->validate_dates( EXPORTING keys = VALUE #( ( TravelId = '00000001' ) ) CHANGING failed = ls_failed reported = ls_reported ).\nENDMETHOD.",
+       [["create\\s+object\\s+lo_handler\\s+for\\s+testing","E683: Instantiate handler via CREATE OBJECT lo_handler FOR TESTING."],["lo_handler->validate_dates","E684: Call handler validation method directly."]],
        []]
     ];
 
@@ -1578,15 +1655,15 @@
       DDIC:      [107, 108, 109, 110, 111, 112, 113],
       CDS:       [1, 2, 3, 122, 4, 5, 6, 129, 130, 7, 8, 126, 127, 128, 9, 102, 105, 10, 131],
       BDEF:      [11, 132, 12, 13, 133, 14, 15, 16, 116, 17, 18, 19, 20, 117, 103, 104, 134, 118, 119, 120, 121],
-      READ:      [21, 22, 26, 23, 24, 25, 27, 28, 135, 136, 137, 29, 30],
-      MODIFY:    [31, 32, 33, 123, 34, 35, 36, 37, 38, 138, 39, 139, 140, 40, 141],
-      LOGIC:     [51, 52, 53, 54, 55, 56, 142, 143, 57, 58, 59, 60, 144, 145],
+      READ:      [21, 22, 26, 23, 24, 25, 27, 28, 135, 136, 137, 29, 30, 217, 218, 219],
+      MODIFY:    [31, 32, 33, 123, 34, 35, 36, 37, 38, 138, 39, 139, 140, 40, 141, 220, 221, 222, 223],
+      LOGIC:     [51, 52, 53, 54, 55, 56, 142, 143, 57, 58, 59, 60, 144, 145, 224, 225],
       ACTION:    [61, 62, 63, 146, 64, 147, 65, 66, 148, 67, 68, 69, 70],
-      COMMIT:    [41, 42, 43, 44, 45, 46, 149, 47, 48, 49, 50, 150, 151],
-      UNMANAGED: [71, 72, 73, 74, 75, 152, 153, 76, 77, 78, 79, 80, 154],
-      AUTH:      [81, 82, 83, 155, 84, 85, 86, 87, 88, 156, 89, 90],
+      COMMIT:    [41, 42, 43, 44, 45, 46, 149, 47, 48, 49, 50, 150, 151, 226, 227, 228],
+      UNMANAGED: [71, 72, 73, 74, 75, 152, 153, 76, 77, 78, 79, 80, 154, 229],
+      AUTH:      [81, 82, 83, 155, 84, 85, 86, 87, 88, 156, 89, 90, 230],
       CLEANCORE: [91, 92, 158, 93, 94, 216, 97, 98, 95, 96, 157, 124, 211, 212, 213, 214, 215, 99, 100],
-      SERVICE:   [101, 106, 159, 114, 115, 125, 160],
+      SERVICE:   [101, 106, 159, 231, 114, 115, 125, 160],
       FI:        [161, 162, 163, 164, 165, 166, 167, 168],
       CO:        [169, 170, 171, 172],
       PTP:       [181, 182, 173, 174, 183, 184, 185, 186],
@@ -2032,7 +2109,7 @@
         if (/^\s*IF\s+/im.test(clean) && !/\bENDIF\s*\./i.test(clean)) errs.push('E103: Unclosed IF block — missing ENDIF.');
         if (/^\s*LOOP\s+/im.test(clean) && !/\bENDLOOP\s*\./i.test(clean)) errs.push('E104: Unclosed LOOP block — missing ENDLOOP.');
         if (/^\s*TRY\s*\./im.test(clean) && !/\bENDTRY\s*\./i.test(clean)) errs.push('E104b: Unclosed TRY block — missing ENDTRY.');
-        const hasAbapKw = /\b(READ\s+ENTIT(?:Y|IES)|MODIFY\s+ENTIT(?:Y|IES)|COMMIT\s+ENTITIES|ROLLBACK\s+ENTITIES|CONVERT\s+KEY|SELECT\b|METHOD\b|CLASS\b|DATA\b|IF\b|LOOP\b|APPEND\b|DELETE\b|INSERT\b|AUTHORITY-CHECK\b|RAISE\b|RETURN\b|CALL\s+FUNCTION|go_env|lo_proc)\b/i.test(clean);
+        const hasAbapKw = /\b(READ\s+ENTIT(?:Y|IES)|MODIFY\s+ENTIT(?:Y|IES)|COMMIT\s+ENTITIES|ROLLBACK\s+ENTITIES|CONVERT\s+KEY|GET\s+PERMISSIONS|SET\s+LOCKS|SET\s+ENTITIES|CREATE\s+OBJECT|SELECT\b|METHOD\b|CLASS\b|DATA\b|IF\b|LOOP\b|APPEND\b|DELETE\b|INSERT\b|AUTHORITY-CHECK\b|RAISE\b|RETURN\b|CALL\s+FUNCTION|go_env|lo_proc)\b/i.test(clean);
         if (!hasAbapKw) {
           errs.push('E107: Unrecognized ABAP / EML statement.');
         }
