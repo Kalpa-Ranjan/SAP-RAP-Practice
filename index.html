@@ -84,11 +84,8 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h2 class="text-xs font-bold uppercase tracking-wide text-[var(--foreground)] truncate">Problem List</h2>
-            <span id="visible-count" class="px-2 py-0.5 rounded-full text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] tabular-nums">10 shown</span>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button type="button" onclick="nudgeSidebar(-60)" title="Squeeze Left Bar" class="hidden lg:inline-flex items-center justify-center w-6 h-6 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer">&lsaquo;</button>
-            <button type="button" onclick="nudgeSidebar(60)" title="Expand Left Bar" class="hidden lg:inline-flex items-center justify-center w-6 h-6 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer">&rsaquo;</button>
             <select id="status-filter" onchange="renderList()" class="px-2 py-1 rounded-lg text-xs font-medium bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
               <option value="ALL">All</option>
               <option value="HARD">Int &amp; Hard</option>
@@ -1577,11 +1574,6 @@
       if (cont && cont.style) cont.style.setProperty('--sidebar-w', sidebarWidth + 'px');
     }
 
-    function nudgeSidebar(delta) {
-      if (!sidebarOpen) toggleSidebar();
-      setSidebarWidth(sidebarWidth + delta);
-    }
-
     function toggleSidebar() {
       sidebarOpen = !sidebarOpen;
       const sb = document.getElementById('left-sidebar');
@@ -1659,7 +1651,6 @@
       const catGrid = document.getElementById('category-grid');
       const list = document.getElementById('question-list');
       const heading = document.getElementById('active-cat-heading');
-      const vc = document.getElementById('visible-count');
       const filteredAll = getFiltered();
 
       // Render compact 2x5 Category Tiles inside Left Bar
@@ -1697,7 +1688,6 @@
         heading.textContent = headingText;
         heading.title = headingText;
       }
-      if (vc) vc.textContent = tiles.length + ' shown';
 
       list.className = 'max-h-[380px] overflow-y-auto pr-1 space-y-1.5';
       list.onscroll = hideTip;
