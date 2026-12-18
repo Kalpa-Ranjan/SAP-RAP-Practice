@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAP RAP 160 Coding Challenges &amp; Simulator</title>
+  <title>SAP RAP 180 Coding Challenges &amp; Simulator</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -46,7 +46,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-[var(--foreground)] truncate">SAP RAP Workbench</h1>
-            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">160 Challenges</span>
+            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">180 Challenges</span>
           </div>
         </div>
       </div>
@@ -54,7 +54,7 @@
       <!-- Shell Search + Progress + Actions -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <div class="flex items-center gap-2 px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)]">
-          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 160 Solved</span>
+          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 180 Solved</span>
           <div class="hidden sm:block w-16 h-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
             <div id="progress-bar" class="h-full bg-[var(--success)] transition-all duration-300" style="width: 0%"></div>
           </div>
@@ -1076,6 +1076,114 @@
        "METHOD save_modified.\n  \" Trigger bgPF task inside TRY ... CATCH cx_bgmc\nENDMETHOD.",
        "METHOD save_modified.\n  TRY.\n      DATA(lo_proc) = cl_bgmc_process_factory=>get_default( )->create( ).\n      lo_proc->set_operation( NEW zcl_bgpf_notify( ) ).\n      lo_proc->save_for_execution( ).\n    CATCH cx_bgmc INTO DATA(lx_bgmc).\n  ENDTRY.\nENDMETHOD.",
        [["try\\.","E452: Wrap bgPF creation in TRY ... CATCH cx_bgmc."],["cl_bgmc_process_factory=>get_default","E453: Call cl_bgmc_process_factory=>get_default( )->create( )."],["catch\\s+cx_bgmc","E454: Catch cx_bgmc exception."],["save_for_execution","E455: Schedule task with save_for_execution( )."]],
+       []],
+
+      // === 13. Real-Time FI Business Process Flow: Invoice-to-Pay (161-168) ===
+      [161,"FI","Intermediate","CDS DDL","FI Flow 1: Vendor Invoice Staging CDS (ZI_FI_VendorInv)","Step 1 of FI Invoice-to-Pay flow: Define root CDS view ZI_FI_VendorInv on zfi_inv exposing CompanyCode, FiscalYear, Supplier, ReferenceDoc, PostingDate, InvoiceGrossAmount (with @Semantics.amount.currencyCode), and association to I_Supplier.","Link InvoiceGrossAmount to CurrencyCode with @Semantics.amount.currencyCode and associate I_Supplier as _Supplier.",
+       "define root view entity ZI_FI_VendorInv\n  as select from zfi_inv\n  // Add association to I_Supplier\n{\n  key invoice_uuid   as InvoiceUuid,\n      company_code   as CompanyCode,\n      fiscal_year    as FiscalYear,\n      supplier       as Supplier,\n      reference_doc  as ReferenceDoc,\n      posting_date   as PostingDate,\n      currency_code  as CurrencyCode,\n      gross_amount   as InvoiceGrossAmount\n}",
+       "define root view entity ZI_FI_VendorInv\n  as select from zfi_inv\n  association [0..1] to I_Supplier as _Supplier on $projection.Supplier = _Supplier.Supplier\n{\n  key invoice_uuid   as InvoiceUuid,\n      company_code   as CompanyCode,\n      fiscal_year    as FiscalYear,\n      supplier       as Supplier,\n      reference_doc  as ReferenceDoc,\n      posting_date   as PostingDate,\n      currency_code  as CurrencyCode,\n      @Semantics.amount.currencyCode: 'CurrencyCode'\n      gross_amount   as InvoiceGrossAmount,\n      _Supplier\n}",
+       [["association\\s*\\[0\\.\\.1\\]\\s*to\\s+i_supplier","E456: Add association [0..1] to I_Supplier as _Supplier."],["@semantics\\.amount\\.currencycode\\s*:\\s*'currencycode'","E457: Annotate gross_amount with @Semantics.amount.currencyCode: 'CurrencyCode'."]],
+       []],
+      [162,"FI","Intermediate","RAP BDEF","FI Flow 2: Parked Vendor Invoice Draft BDEF","Step 2 of FI flow: Enable Accountants to park vendor invoices in draft (draft table zfi_inv_d) under strict ( 2 ); with validation checkVendorDup on save and draft determine action Prepare running checkVendorDup.","Add draft table zfi_inv_d, lock master, validation checkVendorDup on save, and draft determine action Prepare.",
+       "managed implementation in class zbp_i_fi_vendorinv unique;\nstrict ( 2 );\nwith draft;\n\ndefine behavior for ZI_FI_VendorInv alias Invoice\npersistent table zfi_inv\n// Add draft table, lock master, validation, and Prepare\n{\n  create;\n  update;\n}",
+       "managed implementation in class zbp_i_fi_vendorinv unique;\nstrict ( 2 );\nwith draft;\n\ndefine behavior for ZI_FI_VendorInv alias Invoice\npersistent table zfi_inv\ndraft table zfi_inv_d\nlock master total etag LastChangedAt\nauthorization master ( instance )\n{\n  create;\n  update;\n  validation checkVendorDup on save { create; field Supplier, ReferenceDoc, InvoiceGrossAmount; }\n  draft determine action Prepare {\n    validation checkVendorDup;\n  }\n}",
+       [["draft\\s+table\\s+zfi_inv_d","E458: Define draft table zfi_inv_d."],["validation\\s+checkvendordup\\s+on\\s+save","E459: Register validation checkVendorDup on save."],["draft\\s+determine\\s+action\\s+prepare","E460: Include validation in draft determine action Prepare."]],
+       []],
+      [163,"FI","Intermediate","ABAP RAP","FI Flow 3: Duplicate Vendor Invoice Check (MR8M/FB60)","Step 3 of FI flow: Prevent double payment in check_vendor_dup. Query I_OperationalAcctgDocItem for matching Supplier + DocumentReferenceID + AmountInTransactionCurrency; if sy-subrc = 0, append %tky to failed-invoice and error with %element-ReferenceDoc to reported-invoice.","Real FI duplicate check matches Supplier + DocumentReferenceID before posting.",
+       "METHOD check_vendor_dup.\n  READ ENTITIES OF ZI_FI_VendorInv IN LOCAL MODE\n    ENTITY Invoice FIELDS ( Supplier ReferenceDoc InvoiceGrossAmount ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_inv).\n  LOOP AT lt_inv INTO DATA(ls_inv).\n    \" Query I_OperationalAcctgDocItem and reject duplicates in failed-invoice / reported-invoice\n  ENDLOOP.\nENDMETHOD.",
+       "METHOD check_vendor_dup.\n  READ ENTITIES OF ZI_FI_VendorInv IN LOCAL MODE\n    ENTITY Invoice FIELDS ( Supplier ReferenceDoc InvoiceGrossAmount ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_inv).\n  LOOP AT lt_inv INTO DATA(ls_inv).\n    SELECT SINGLE AccountingDocument FROM I_OperationalAcctgDocItem\n      WHERE Supplier = @ls_inv-Supplier AND DocumentReferenceID = @ls_inv-ReferenceDoc\n      INTO @DATA(lv_dup_doc).\n    IF sy-subrc = 0.\n      APPEND VALUE #( %tky = ls_inv-%tky ) TO failed-invoice.\n      APPEND VALUE #(\n        %tky                    = ls_inv-%tky\n        %element-ReferenceDoc   = if_abap_behv=>mk-on\n        %msg                    = new_message_with_text( severity = if_abap_behv_message=>severity-error text = 'Duplicate Vendor Invoice detected' )\n      ) TO reported-invoice.\n    ENDIF.\n  ENDLOOP.\nENDMETHOD.",
+       [["from\\s+i_operationalacctgdocitem","E461: Query released view I_OperationalAcctgDocItem for duplicates."],["%element-referencedoc","E462: Highlight ReferenceDoc field in reported-invoice."],["to\\s+failed-invoice","E463: Block posting via failed-invoice."]],
+       []],
+      [164,"FI","Intermediate","ABAP RAP","FI Flow 4: Determine Fiscal Year, Period & Net Due Date","Step 4 of FI flow: In determination set_posting_defaults, derive FiscalYear = PostingDate(4), FiscalPeriod = PostingDate+4(2), and NetDueDate = PostingDate + 30 via MODIFY ENTITIES IN LOCAL MODE.","Use ABAP offset PostingDate(4) / PostingDate+4(2) and update via IN LOCAL MODE.",
+       "METHOD set_posting_defaults.\n  READ ENTITIES OF ZI_FI_VendorInv IN LOCAL MODE\n    ENTITY Invoice FIELDS ( PostingDate ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_inv).\n  \" Derive FiscalYear, FiscalPeriod, NetDueDate and MODIFY IN LOCAL MODE\nENDMETHOD.",
+       "METHOD set_posting_defaults.\n  READ ENTITIES OF ZI_FI_VendorInv IN LOCAL MODE\n    ENTITY Invoice FIELDS ( PostingDate ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_inv).\n  MODIFY ENTITIES OF ZI_FI_VendorInv IN LOCAL MODE\n    ENTITY Invoice UPDATE FIELDS ( FiscalYear FiscalPeriod NetDueDate )\n    WITH VALUE #( FOR ls IN lt_inv (\n      %tky         = ls-%tky\n      FiscalYear   = ls-PostingDate(4)\n      FiscalPeriod = ls-PostingDate+4(2)\n      NetDueDate   = ls-PostingDate + 30\n    ) ).\nENDMETHOD.",
+       [["modify\\s+entities\\s+of\\s+zi_fi_vendorinv\\s+in\\s+local\\s+mode","E464: Update defaults via MODIFY ENTITIES OF ZI_FI_VendorInv IN LOCAL MODE."],["fiscalyear\\s*=\\s*ls-postingdate\\(4\\)","E465: Derive FiscalYear from PostingDate(4)."],["netduedate\\s*=\\s*ls-postingdate\\s*\\+\\s*30","E466: Calculate NetDueDate = PostingDate + 30."]],
+       []],
+      [165,"FI","Advanced","ABAP RAP","FI Flow 5: Open Posting Period (OB52) Precheck","Step 5 of FI flow: In precheck_update, check I_FiscalCalendarDate for ls_ent-PostingDate; if period is closed (or PostingDate < '20260101'), reject immediately before buffer write via failed-invoice and reported-invoice.","Precheck rejects closed FI posting periods before modifying the transactional buffer.",
+       "METHOD precheck_update.\n  LOOP AT entities INTO DATA(ls_ent) WHERE %control-PostingDate = if_abap_behv=>mk-on.\n    \" Validate open period and append to failed-invoice + reported-invoice if closed\n  ENDLOOP.\nENDMETHOD.",
+       "METHOD precheck_update.\n  LOOP AT entities INTO DATA(ls_ent) WHERE %control-PostingDate = if_abap_behv=>mk-on.\n    SELECT SINGLE FiscalYearPeriod FROM I_FiscalCalendarDate\n      WHERE CalendarDate = @ls_ent-PostingDate\n      INTO @DATA(lv_period).\n    IF ls_ent-PostingDate < '20260101'.\n      APPEND VALUE #( %tky = ls_ent-%tky ) TO failed-invoice.\n      APPEND VALUE #(\n        %tky                 = ls_ent-%tky\n        %element-PostingDate = if_abap_behv=>mk-on\n        %msg                 = new_message_with_text( severity = if_abap_behv_message=>severity-error text = 'FI Posting Period is closed (OB52)' )\n      ) TO reported-invoice.\n    ENDIF.\n  ENDLOOP.\nENDMETHOD.",
+       [["from\\s+i_fiscalcalendardate","E467: Check released fiscal calendar I_FiscalCalendarDate."],["to\\s+failed-invoice","E468: Reject closed posting period in failed-invoice."],["%element-postingdate","E469: Highlight PostingDate in reported-invoice."]],
+       []],
+      [166,"FI","Advanced","ABAP RAP","FI Flow 6: Finance Controller Approval & Debit/Credit Balance","Step 6 of FI flow: In action approve_invoice, read Invoice BY \\_Item, sum AmountInCompanyCodeCurrency to ensure Debit/Credit balance = 0; if balanced set ApprovalStatus = 'A' and return $self result, else reject in failed-invoice.","Read child GL items via BY \\_Item, verify net balance = 0, then update ApprovalStatus = 'A'.",
+       "METHOD approve_invoice.\n  READ ENTITIES OF ZI_FI_VendorInv IN LOCAL MODE\n    ENTITY Invoice BY \\_Item FIELDS ( AmountInCompanyCodeCurrency ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_items).\n  \" Check balance = 0, update ApprovalStatus = 'A', and populate result\nENDMETHOD.",
+       "METHOD approve_invoice.\n  READ ENTITIES OF ZI_FI_VendorInv IN LOCAL MODE\n    ENTITY Invoice BY \\_Item FIELDS ( AmountInCompanyCodeCurrency ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_items).\n  DATA(lv_bal) = REDUCE decfloat34( INIT s = 0 FOR it IN lt_items NEXT s = s + it-AmountInCompanyCodeCurrency ).\n  IF lv_bal <> 0.\n    APPEND VALUE #( %tky = keys[ 1 ]-%tky ) TO failed-invoice.\n    RETURN.\n  ENDIF.\n  MODIFY ENTITIES OF ZI_FI_VendorInv IN LOCAL MODE\n    ENTITY Invoice UPDATE FIELDS ( ApprovalStatus ) WITH VALUE #( FOR k IN keys ( %tky = k-%tky ApprovalStatus = 'A' ) ).\n  READ ENTITIES OF ZI_FI_VendorInv IN LOCAL MODE ENTITY Invoice ALL FIELDS WITH CORRESPONDING #( keys ) RESULT DATA(lt_res).\n  result = VALUE #( FOR ls IN lt_res ( %tky = ls-%tky %param = ls ) ).\nENDMETHOD.",
+       [["entity\\s+invoice\\s+by\\s+\\\\_item","E470: Read GL items via ENTITY Invoice BY \\_Item."],["lv_bal\\s*<>\\s*0","E471: Verify Debit/Credit balance equals 0."],["approvalstatus\\s*=\\s*'a'","E472: Approve invoice by setting ApprovalStatus = 'A'."],["%param\\s*=\\s*ls","E473: Return updated $self row in result."]],
+       []],
+      [167,"FI","Advanced","ABAP EML","FI Flow 7: Post GL Journal Entry via Released I_JournalEntryTP","Step 7 of FI flow (Clean Core): Post approved invoice to SAP S/4HANA Finance using released RAP BO I_JournalEntryTP (EXECUTE post) passing CompanyCode, PostingDate, and _glitems, capturing MAPPED, FAILED, and REPORTED (never INSERT into BKPF/BSEG).","Use MODIFY ENTITIES OF I_JournalEntryTP ENTITY JournalEntry EXECUTE post FROM ... (Clean Core standard).",
+       "\" Clean Core FI Posting (No direct BKPF/BSEG insert)\nMODIFY ENTITIES OF I_JournalEntryTP\n  ENTITY JournalEntry\n  \" Execute post with CompanyCode, PostingDate, and _glitems",
+       "MODIFY ENTITIES OF I_JournalEntryTP\n  ENTITY JournalEntry\n  EXECUTE post FROM VALUE #( (\n    %cid   = 'JE_POST_1'\n    %param = VALUE #(\n      CompanyCode   = '1010'\n      PostingDate   = '20261218'\n      _glitems      = VALUE #( ( GLAccount = '0061000000' AmountInTransactionCurrency = '1500.00' Currency = 'USD' ) )\n    )\n  ) )\n  MAPPED DATA(lt_je_map)\n  FAILED DATA(lt_je_fail)\n  REPORTED DATA(lt_je_rep).",
+       [["modify\\s+entities\\s+of\\s+i_journalentrytp","E474: Post via released RAP BO I_JournalEntryTP."],["execute\\s+post\\s+from","E475: Invoke 'EXECUTE post FROM'."],["glaccount","_glitems is missing GLAccount line item."]],
+       [["insert\\s+(bkpf|bseg)","E476 [Clean Core]: Direct INSERT into BKPF/BSEG is forbidden! Use I_JournalEntryTP."]]],
+      [168,"FI","Advanced","ABAP RAP","FI Flow 8: Raise InvoiceCleared Business Event in Save","Step 8 of FI flow: Once ClearingStatus = 'C' in save_modified, raise async business event ZI_FI_VendorInv~InvoiceCleared with CompanyCode, FiscalYear, and AccountingDocument payload so Treasury/Analytics update automatically.","In save_modified, call RAISE ENTITY EVENT ZI_FI_VendorInv~InvoiceCleared for cleared invoices.",
+       "METHOD save_modified.\n  \" Raise ZI_FI_VendorInv~InvoiceCleared when ClearingStatus = 'C'\nENDMETHOD.",
+       "METHOD save_modified.\n  RAISE ENTITY EVENT ZI_FI_VendorInv~InvoiceCleared\n    FROM VALUE #( FOR ls IN update-invoice WHERE ( ClearingStatus = 'C' ) (\n      %key   = ls-%key\n      %param = VALUE #( CompanyCode = ls-CompanyCode FiscalYear = ls-FiscalYear AccountingDocument = ls-AccountingDocument )\n    ) ).\nENDMETHOD.",
+       [["raise\\s+entity\\s+event\\s+zi_fi_vendorinv~invoicecleared","E477: Raise 'RAISE ENTITY EVENT ZI_FI_VendorInv~InvoiceCleared'."],["clearingstatus\\s*=\\s*'c'","E478: Filter rows where ClearingStatus = 'C'."]],
+       []],
+
+      // === 14. Real-Time CO: Controlling & Cost Allocation (169-172) ===
+      [169,"CO","Intermediate","CDS DDL","CO Real-Time: Cost Center Plan vs Actual Variance CDS","Query released analytics cube I_ActualPlanJrnlEntryItemCube grouping by CostCenter and GLAccount to expose ActualAmountInCoCodeCrcy, PlanAmountInCoCodeCrcy, and Variance.","Select from I_ActualPlanJrnlEntryItemCube with SUM() and GROUP BY CostCenter, GLAccount, CompanyCodeCurrency.",
+       "define view entity ZI_CO_PlanVsActual\n  as select from I_ActualPlanJrnlEntryItemCube\n{\n  key CostCenter,\n  key GLAccount,\n      CompanyCodeCurrency\n      // Add SUM(Actual), SUM(Plan), and Variance\n}",
+       "define view entity ZI_CO_PlanVsActual\n  as select from I_ActualPlanJrnlEntryItemCube\n{\n  key CostCenter,\n  key GLAccount,\n      CompanyCodeCurrency,\n      @Semantics.amount.currencyCode: 'CompanyCodeCurrency'\n      sum( ActualAmountInCoCodeCrcy ) as TotalActual,\n      @Semantics.amount.currencyCode: 'CompanyCodeCurrency'\n      sum( PlanAmountInCoCodeCrcy )   as TotalPlan,\n      @Semantics.amount.currencyCode: 'CompanyCodeCurrency'\n      sum( ActualAmountInCoCodeCrcy ) - sum( PlanAmountInCoCodeCrcy ) as VarianceAmount\n}\ngroup by\n  CostCenter,\n  GLAccount,\n  CompanyCodeCurrency",
+       [["from\\s+i_actualplanjrnlentryitemcube","E479: Query released cube I_ActualPlanJrnlEntryItemCube."],["as\\s+varianceamount","E480: Compute Actual - Plan as VarianceAmount."],["group\\s+by","E481: Add GROUP BY for non-aggregated dimensions."]],
+       []],
+      [170,"CO","Intermediate","ABAP RAP","CO Real-Time: WBS / Internal Order Budget Overrun Check","In validation validate_budget, read RequestedAmount and AvailableBudget; if RequestedAmount > AvailableBudget, block posting in failed-coorder and report overrun error on %element-RequestedAmount.","Prevent CO budget overrun during save validation.",
+       "METHOD validate_budget.\n  READ ENTITIES OF ZI_CO_OrderReq IN LOCAL MODE\n    ENTITY CoOrder FIELDS ( RequestedAmount AvailableBudget ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_orders).\n  \" Block if RequestedAmount > AvailableBudget\nENDMETHOD.",
+       "METHOD validate_budget.\n  READ ENTITIES OF ZI_CO_OrderReq IN LOCAL MODE\n    ENTITY CoOrder FIELDS ( RequestedAmount AvailableBudget ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_orders).\n  LOOP AT lt_orders INTO DATA(ls_ord) WHERE RequestedAmount > ls_ord-AvailableBudget.\n    APPEND VALUE #( %tky = ls_ord-%tky ) TO failed-coorder.\n    APPEND VALUE #(\n      %tky                     = ls_ord-%tky\n      %element-RequestedAmount = if_abap_behv=>mk-on\n      %msg                     = new_message_with_text( severity = if_abap_behv_message=>severity-error text = 'CO Budget exceeded for Internal Order' )\n    ) TO reported-coorder.\n  ENDLOOP.\nENDMETHOD.",
+       [["requestedamount\\s*>\\s*ls_ord-availablebudget","E482: Compare RequestedAmount > ls_ord-AvailableBudget."],["to\\s+failed-coorder","E483: Block save via failed-coorder."],["%element-requestedamount","E484: Highlight RequestedAmount in reported-coorder."]],
+       []],
+      [171,"CO","Advanced","ABAP RAP","CO Real-Time: Cost Center Overhead Settlement Action","Implement action settle_costs creating child settlement split lines (CREATE BY \\_Settlement) with 40% to ProfitCenter 'PC100' and 60% to 'PC200' via MODIFY ENTITIES IN LOCAL MODE.","Use CREATE BY \\_Settlement inside MODIFY ENTITIES OF ZI_CO_OrderReq IN LOCAL MODE.",
+       "METHOD settle_costs.\n  READ ENTITIES OF ZI_CO_OrderReq IN LOCAL MODE\n    ENTITY CoOrder FIELDS ( CostAmount ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_orders).\n  \" Create 40% / 60% settlement items via CREATE BY \\_Settlement\nENDMETHOD.",
+       "METHOD settle_costs.\n  READ ENTITIES OF ZI_CO_OrderReq IN LOCAL MODE\n    ENTITY CoOrder FIELDS ( CostAmount ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_orders).\n  MODIFY ENTITIES OF ZI_CO_OrderReq IN LOCAL MODE\n    ENTITY CoOrder CREATE BY \\_Settlement FIELDS ( ProfitCenter SharePercent SettledAmount )\n    WITH VALUE #( FOR ls IN lt_orders (\n      %tky    = ls-%tky\n      %target = VALUE #(\n        ( %cid = 'S1' ProfitCenter = 'PC100' SharePercent = 40 SettledAmount = ls-CostAmount * '0.40' )\n        ( %cid = 'S2' ProfitCenter = 'PC200' SharePercent = 60 SettledAmount = ls-CostAmount * '0.60' )\n      )\n    ) ).\nENDMETHOD.",
+       [["create\\s+by\\s+\\\\_settlement","E485: Create child split lines with CREATE BY \\_Settlement."],["profitcenter\\s*=\\s*'pc100'","E486: Allocate 40% split to ProfitCenter 'PC100'."],["profitcenter\\s*=\\s*'pc200'","E487: Allocate 60% split to ProfitCenter 'PC200'."]],
+       []],
+      [172,"CO","Advanced","DCL","CO Real-Time: Controlling Area & Cost Center DCL (K_CCA)","Define DCL role ZI_CO_PlanVsActual_DCL restricting select on ZI_CO_PlanVsActual using PFCG authorization object K_CCA mapping KOSTL = CostCenter and ACTVT = '03'.","Syntax: where ( CostCenter ) = aspect pfcg_auth( K_CCA, KOSTL, ACTVT = '03' );",
+       "@MappingRole: true\ndefine role ZI_CO_PlanVsActual_DCL {\n  grant select on ZI_CO_PlanVsActual\n    where ;\n}",
+       "@MappingRole: true\ndefine role ZI_CO_PlanVsActual_DCL {\n  grant select on ZI_CO_PlanVsActual\n    where ( CostCenter ) = aspect pfcg_auth( K_CCA, KOSTL, ACTVT = '03' );\n}",
+       [["grant\\s+select\\s+on\\s+zi_co_planvsactual","E488: Grant select on ZI_CO_PlanVsActual."],["pfcg_auth\\s*\\(\\s*k_cca","E489: Enforce CO authorization object K_CCA."],["kostl","E490: Map field KOSTL in pfcg_auth."]],
+       []],
+
+      // === 15. Real-Time SCM: P2P & O2C Logistics (173-176) ===
+      [173,"SCM","Intermediate","ABAP EML","SCM Real-Time (P2P): Convert PR to Purchase Order (I_PurchaseOrderTP_2)","Create a Purchase Order header and item from an approved Purchase Requisition using released RAP BO I_PurchaseOrderTP_2 (CREATE + CREATE BY \\_PurchaseOrderItem).","Use MODIFY ENTITIES OF I_PurchaseOrderTP_2 ENTITY PurchaseOrder CREATE ... CREATE BY \\_PurchaseOrderItem.",
+       "MODIFY ENTITIES OF I_PurchaseOrderTP_2\n  ENTITY PurchaseOrder\n  \" Create PO header and child _PurchaseOrderItem",
+       "MODIFY ENTITIES OF I_PurchaseOrderTP_2\n  ENTITY PurchaseOrder\n  CREATE FIELDS ( CompanyCode PurchaseOrderType Supplier PurchasingOrganization )\n  WITH VALUE #( ( %cid = 'PO1' CompanyCode = '1010' PurchaseOrderType = 'NB' Supplier = '0010000001' PurchasingOrganization = '1010' ) )\n  CREATE BY \\_PurchaseOrderItem\n  FIELDS ( Material Plant OrderQuantity )\n  WITH VALUE #( ( %cid_ref = 'PO1' %target = VALUE #( ( %cid = 'PO_I1' Material = 'MAT100' Plant = '1010' OrderQuantity = 10 ) ) ) )\n  MAPPED DATA(lt_po_map)\n  FAILED DATA(lt_po_fail).",
+       [["modify\\s+entities\\s+of\\s+i_purchaseordertp_2","E491: Call released RAP BO I_PurchaseOrderTP_2."],["create\\s+by\\s+\\\\_purchaseorderitem","E492: Create item via CREATE BY \\_PurchaseOrderItem."],["%cid_ref\\s*=\\s*'po1'","E493: Link item to header via %cid_ref = 'PO1'."]],
+       []],
+      [174,"SCM","Intermediate","ABAP RAP","SCM Real-Time (MM): Goods Receipt 10% Tolerance Validation","In validation validate_gr_qty, check if GoodsReceiptQty > OrderQuantity * '1.10'; reject over-delivery by appending %tky to failed-gr and message to reported-gr.","Check GoodsReceiptQty > ls-OrderQuantity * '1.10' and block in failed-gr.",
+       "METHOD validate_gr_qty.\n  READ ENTITIES OF ZI_SCM_GoodsReceipt IN LOCAL MODE\n    ENTITY Gr FIELDS ( OrderQuantity GoodsReceiptQty ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_gr).\n  \" Block over-delivery > 10% tolerance\nENDMETHOD.",
+       "METHOD validate_gr_qty.\n  READ ENTITIES OF ZI_SCM_GoodsReceipt IN LOCAL MODE\n    ENTITY Gr FIELDS ( OrderQuantity GoodsReceiptQty ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_gr).\n  LOOP AT lt_gr INTO DATA(ls_gr) WHERE GoodsReceiptQty > ls_gr-OrderQuantity * '1.10'.\n    APPEND VALUE #( %tky = ls_gr-%tky ) TO failed-gr.\n    APPEND VALUE #(\n      %tky                    = ls_gr-%tky\n      %element-GoodsReceiptQty = if_abap_behv=>mk-on\n      %msg                    = new_message_with_text( severity = if_abap_behv_message=>severity-error text = 'GR exceeds 10% over-delivery tolerance' )\n    ) TO reported-gr.\n  ENDLOOP.\nENDMETHOD.",
+       [["goodsreceiptqty\\s*>\\s*ls_gr-orderquantity\\s*\\*\\s*'1\\.10'","E494: Validate GoodsReceiptQty against 110% of OrderQuantity."],["to\\s+failed-gr","E495: Reject excess receipt via failed-gr."]],
+       []],
+      [175,"SCM","Advanced","ABAP RAP","SCM Real-Time (O2C): Available-to-Promise (ATP) Order Release","In action release_order, query released stock view I_MaterialStock_2 (InventoryStockType = '01') for Material + Plant; if available stock < RequestedQty reject in failed-salesorder, else set ReleaseStatus = 'R'.","Check unrestricted stock (InventoryStockType = '01') in I_MaterialStock_2 before releasing Sales Order.",
+       "METHOD release_order.\n  READ ENTITIES OF ZI_SCM_SalesOrder IN LOCAL MODE\n    ENTITY SalesOrder FIELDS ( Material Plant RequestedQty ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_so).\n  \" Query I_MaterialStock_2 and release only if stock >= RequestedQty\nENDMETHOD.",
+       "METHOD release_order.\n  READ ENTITIES OF ZI_SCM_SalesOrder IN LOCAL MODE\n    ENTITY SalesOrder FIELDS ( Material Plant RequestedQty ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_so).\n  LOOP AT lt_so INTO DATA(ls_so).\n    SELECT SUM( MatlWrhsStkQtyInMatlBaseUnit ) FROM I_MaterialStock_2\n      WHERE Material = @ls_so-Material AND Plant = @ls_so-Plant AND InventoryStockType = '01'\n      INTO @DATA(lv_stock).\n    IF lv_stock < ls_so-RequestedQty.\n      APPEND VALUE #( %tky = ls_so-%tky ) TO failed-salesorder.\n    ELSE.\n      MODIFY ENTITIES OF ZI_SCM_SalesOrder IN LOCAL MODE\n        ENTITY SalesOrder UPDATE FIELDS ( ReleaseStatus ) WITH VALUE #( ( %tky = ls_so-%tky ReleaseStatus = 'R' ) ).\n    ENDIF.\n  ENDLOOP.\nENDMETHOD.",
+       [["from\\s+i_materialstock_2","E496: Query released view I_MaterialStock_2."],["inventorystocktype\\s*=\\s*'01'","E497: Filter unrestricted stock InventoryStockType = '01'."],["lv_stock\\s*<\\s*ls_so-requestedqty","E498: Check lv_stock < ls_so-RequestedQty."],["releasestatus\\s*=\\s*'r'","E499: Set ReleaseStatus = 'R' when ATP passes."]],
+       []],
+      [176,"SCM","Advanced","ABAP EML","SCM Real-Time (WM/IM): Post Goods Issue via I_MaterialDocumentTP","Post Goods Issue (MovementType = '601') using released BO I_MaterialDocumentTP creating header (GoodsMovementCode = '03') and child _MaterialDocumentItem.","Use I_MaterialDocumentTP instead of legacy BAPI_GOODSMVT_CREATE.",
+       "MODIFY ENTITIES OF I_MaterialDocumentTP\n  ENTITY MaterialDocument\n  \" Create header + _MaterialDocumentItem with GoodsMovementType = '601'",
+       "MODIFY ENTITIES OF I_MaterialDocumentTP\n  ENTITY MaterialDocument\n  CREATE FIELDS ( PostingDate GoodsMovementCode )\n  WITH VALUE #( ( %cid = 'MD1' PostingDate = '20261218' GoodsMovementCode = '03' ) )\n  CREATE BY \\_MaterialDocumentItem\n  FIELDS ( Material Plant StorageLocation GoodsMovementType QuantityInEntryUnit )\n  WITH VALUE #( ( %cid_ref = 'MD1' %target = VALUE #( ( %cid = 'MDI1' Material = 'MAT100' Plant = '1010' StorageLocation = '0001' GoodsMovementType = '601' QuantityInEntryUnit = 5 ) ) ) )\n  MAPPED DATA(lt_md_map)\n  FAILED DATA(lt_md_fail).",
+       [["modify\\s+entities\\s+of\\s+i_materialdocumenttp","E500: Post movement via I_MaterialDocumentTP."],["create\\s+by\\s+\\\\_materialdocumentitem","E501: Create item via CREATE BY \\_MaterialDocumentItem."],["goodsmovementtype\\s*=\\s*'601'","E502: Set GoodsMovementType = '601' (Goods Issue)."]],
+       []],
+
+      // === 16. Real-Time HR: HCM Leave & Manager Workflow (177-180) ===
+      [177,"HR","Intermediate","RAP BDEF","HR Real-Time: Employee Leave Request Draft BDEF","Define managed draft BDEF for ZI_HR_LeaveReq with persistent table zhr_leavereq, draft table zhr_leave_d, validation checkOverlap on save, and action ( features : instance ) approveLeave result [1] $self;.","Include strict ( 2 ); with draft; checkOverlap validation, and approveLeave action.",
+       "managed implementation in class zbp_i_hr_leavereq unique;\nstrict ( 2 );\nwith draft;\n\ndefine behavior for ZI_HR_LeaveReq alias LeaveReq\npersistent table zhr_leavereq\n// Add draft table, lock, validation, and approveLeave action\n{\n  create;\n  update;\n}",
+       "managed implementation in class zbp_i_hr_leavereq unique;\nstrict ( 2 );\nwith draft;\n\ndefine behavior for ZI_HR_LeaveReq alias LeaveReq\npersistent table zhr_leavereq\ndraft table zhr_leave_d\nlock master total etag LastChangedAt\nauthorization master ( instance )\n{\n  create;\n  update;\n  validation checkOverlap on save { create; field StartDate, EndDate; }\n  action ( features : instance ) approveLeave result [1] $self;\n}",
+       [["draft\\s+table\\s+zhr_leave_d","E503: Add draft table zhr_leave_d."],["validation\\s+checkoverlap\\s+on\\s+save","E504: Register validation checkOverlap on save."],["action\\s*\\(\\s*features\\s*:\\s*instance\\s*\\)\\s*approveleave","E505: Define instance-controlled action approveLeave."]],
+       []],
+      [178,"HR","Intermediate","ABAP RAP","HR Real-Time: Overlapping Leave & Quota Validation","In validation check_overlap, select existing leave rows for EmployeeId where start_date <= ls-EndDate AND end_date >= ls-StartDate, or check RequestedDays > QuotaBalance, rejecting in failed-leavereq.","Standard overlap condition: existing.start <= new.end AND existing.end >= new.start.",
+       "METHOD check_overlap.\n  READ ENTITIES OF ZI_HR_LeaveReq IN LOCAL MODE\n    ENTITY LeaveReq FIELDS ( EmployeeId StartDate EndDate RequestedDays QuotaBalance ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_req).\n  \" Reject date overlap or insufficient QuotaBalance\nENDMETHOD.",
+       "METHOD check_overlap.\n  READ ENTITIES OF ZI_HR_LeaveReq IN LOCAL MODE\n    ENTITY LeaveReq FIELDS ( EmployeeId StartDate EndDate RequestedDays QuotaBalance ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_req).\n  LOOP AT lt_req INTO DATA(ls_req).\n    SELECT SINGLE leave_uuid FROM zhr_leavereq\n      WHERE employee_id = @ls_req-EmployeeId AND start_date <= @ls_req-EndDate AND end_date >= @ls_req-StartDate\n      INTO @DATA(lv_exist).\n    IF sy-subrc = 0 OR ls_req-RequestedDays > ls_req-QuotaBalance.\n      APPEND VALUE #( %tky = ls_req-%tky ) TO failed-leavereq.\n      APPEND VALUE #(\n        %tky = ls_req-%tky\n        %msg = new_message_with_text( severity = if_abap_behv_message=>severity-error text = 'Overlapping leave or insufficient quota' )\n      ) TO reported-leavereq.\n    ENDIF.\n  ENDLOOP.\nENDMETHOD.",
+       [["start_date\\s*<=\\s*@ls_req-enddate","E506: Check overlap condition start_date <= EndDate."],["end_date\\s*>=\\s*@ls_req-startdate","E507: Check overlap condition end_date >= StartDate."],["requesteddays\\s*>\\s*ls_req-quotabalance","E508: Validate RequestedDays <= QuotaBalance."],["to\\s+failed-leavereq","E509: Block save via failed-leavereq."]],
+       []],
+      [179,"HR","Advanced","ABAP RAP","HR Real-Time: Manager-Only Approval Authorization Check","In get_instance_authorizations, verify requested_authorizations-%action-approveLeave and allow ONLY if cl_abap_context_info=>get_user_alias( ) = ls-ManagerUser; otherwise return if_abap_behv=>auth-unauthorized.","Use cl_abap_context_info=>get_user_alias( ) for Clean Core current user lookup.",
+       "METHOD get_instance_authorizations.\n  READ ENTITIES OF ZI_HR_LeaveReq IN LOCAL MODE\n    ENTITY LeaveReq FIELDS ( ManagerUser ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_req).\n  \" Allow %action-approveLeave only when current user equals ManagerUser\nENDMETHOD.",
+       "METHOD get_instance_authorizations.\n  READ ENTITIES OF ZI_HR_LeaveReq IN LOCAL MODE\n    ENTITY LeaveReq FIELDS ( ManagerUser ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_req).\n  DATA(lv_user) = cl_abap_context_info=>get_user_alias( ).\n  IF requested_authorizations-%action-approveLeave = if_abap_behv=>mk-on.\n    result = VALUE #( FOR ls IN lt_req (\n      %tky                 = ls-%tky\n      %action-approveLeave = COND #( WHEN lv_user = ls-ManagerUser THEN if_abap_behv=>auth-allowed ELSE if_abap_behv=>auth-unauthorized )\n    ) ).\n  ENDIF.\nENDMETHOD.",
+       [["cl_abap_context_info=>get_user_alias","E510: Get current user via cl_abap_context_info=>get_user_alias( )."],["%action-approveleave","E511: Authorize %action-approveLeave."],["if_abap_behv=>auth-unauthorized","E512: Reject non-manager with if_abap_behv=>auth-unauthorized."]],
+       [["sy-uname","E513 [Clean Core]: Avoid sy-uname in ABAP Cloud; use cl_abap_context_info=>get_user_alias( )."]]],
+      [180,"HR","Advanced","DCL","HR Real-Time: Employee Self-Service & Manager Team DCL","Define DCL role ZI_HR_LeaveReq_DCL granting select on ZI_HR_LeaveReq where EmployeeUser = $session.user or ManagerUser = $session.user.","Restrict HR visibility to the employee themselves or their direct manager using $session.user.",
+       "@MappingRole: true\ndefine role ZI_HR_LeaveReq_DCL {\n  grant select on ZI_HR_LeaveReq\n    where ;\n}",
+       "@MappingRole: true\ndefine role ZI_HR_LeaveReq_DCL {\n  grant select on ZI_HR_LeaveReq\n    where EmployeeUser = $session.user\n       or ManagerUser  = $session.user;\n}",
+       [["grant\\s+select\\s+on\\s+zi_hr_leavereq","E514: Grant select on ZI_HR_LeaveReq."],["employeeuser\\s*=\\s*\\$session\\.user","E515: Allow employee access via EmployeeUser = $session.user."],["manageruser\\s*=\\s*\\$session\\.user","E516: Allow manager access via ManagerUser = $session.user."]],
        []]
     ];
 
@@ -1211,7 +1319,11 @@
       { key: 'UNMANAGED', name: 'Unmanaged RAP & Drafts' },
       { key: 'AUTH',      name: 'DCL, Auth & Events' },
       { key: 'CLEANCORE', name: 'Clean Core, AMDP & ACDOCA/U' },
-      { key: 'SERVICE',   name: 'Service, Unit Tests & Jobs' }
+      { key: 'SERVICE',   name: 'Service, Unit Tests & Jobs' },
+      { key: 'FI',        name: 'Real-Time FI (Business Flow)' },
+      { key: 'CO',        name: 'Real-Time CO (Controlling)' },
+      { key: 'SCM',       name: 'Real-Time SCM (P2P & O2C)' },
+      { key: 'HR',        name: 'Real-Time HR (HCM & Leave)' }
     ];
 
     const FLOW_ORDER = {
@@ -1226,7 +1338,11 @@
       UNMANAGED: [71, 72, 73, 74, 75, 152, 153, 76, 77, 78, 79, 80, 154],
       AUTH:      [81, 82, 83, 155, 84, 85, 86, 87, 88, 156, 89, 90],
       CLEANCORE: [91, 92, 158, 93, 94, 95, 96, 157, 124, 97, 98, 99, 100],
-      SERVICE:   [101, 106, 159, 114, 115, 125, 160]
+      SERVICE:   [101, 106, 159, 114, 115, 125, 160],
+      FI:        [161, 162, 163, 164, 165, 166, 167, 168],
+      CO:        [169, 170, 171, 172],
+      SCM:       [173, 174, 175, 176],
+      HR:        [177, 178, 179, 180]
     };
     function sortByRapFlow(qs, catKey) {
       const order = FLOW_ORDER[catKey];
@@ -1936,6 +2052,9 @@
 
       if (q.cat === 'BDEF' || q.cat === 'CDS' || q.cat === 'AUTH' || q.cat === 'CLEANCORE' || q.cat === 'SERVICE') {
         logs.push('[Artifact Check] ' + q.lang + ' structure verified for challenge #' + (DISP_NUM[q.id] || q.id) + '.');
+      }
+      if (q.cat === 'FI' || q.cat === 'CO' || q.cat === 'SCM' || q.cat === 'HR') {
+        logs.push('[Business Process Check] Real-Time ' + q.cat + ' SAP RAP pattern verified for challenge #' + (DISP_NUM[q.id] || q.id) + '.');
       }
 
       logs.push('\nChallenge #' + (DISP_NUM[q.id] || q.id) + ' ("' + q.title + '") marked SOLVED!');
