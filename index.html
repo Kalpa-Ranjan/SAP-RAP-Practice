@@ -116,9 +116,9 @@
       </div>
 
       <!-- RIGHT WORKSPACE: Object Page + Editor + Console + Data Preview -->
-      <main id="main-workspace" class="flex-1 space-y-4 min-w-0">
+      <main id="main-workspace" class="flex-1 flex flex-col gap-4 min-w-0">
         <!-- Fiori Object Page Card (Header + Editor) -->
-        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm overflow-hidden">
+        <section id="editor-card" class="w-full order-1 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm overflow-hidden">
           <!-- Object Page Header -->
           <div class="p-4 border-b border-[var(--border)] bg-[var(--card)] space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -170,7 +170,7 @@
         </section>
 
         <!-- Bottom Console & Fiori Data Preview Split -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+        <div id="output-panels" class="w-full order-2 grid grid-cols-1 md:grid-cols-2 gap-4 items-start scroll-mt-20">
           <!-- Runtime Console Card -->
           <section id="console-card" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 shadow-sm space-y-2.5 transition-all">
             <div class="flex items-center justify-between gap-2">
@@ -1286,6 +1286,7 @@
       if (ht) ht.textContent = q.hint;
       document.getElementById('code-editor').value = q.tpl;
       syncLineNumbers();
+      setOutputElevated(false);
       setConsole('Ready', 'Click "Compile & Execute" (or press Ctrl+Enter) to validate syntax, RAP rules, and simulated execution.', 'neutral');
       renderList();
     }
@@ -1483,6 +1484,94 @@
     let runTimer = null;
     let runTimer2 = null;
     let runCounter = 0;
+    let isOutputElevated = false;
+    let flipCleanupTimer = null;
+
+    function setOutputElevated(elevate) {
+      const panels = document.getElementById('output-panels');
+      const editor = document.getElementById('editor-card');
+      const consoleCard = document.getElementById('console-card');
+      const sandboxCard = document.getElementById('sandbox-card');
+      if (!panels || !editor) return;
+      if (isOutputElevated === elevate) {
+        if (elevate) {
+          const rect = panels.getBoundingClientRect();
+          if (rect.top < 72 || rect.top > window.innerHeight * 0.65) {
+            window.scrollTo({ top: Math.max(0, window.scrollY + rect.top - 72), behavior: 'smooth' });
+          }
+        }
+        return;
+      }
+
+      if (flipCleanupTimer) {
+        clearTimeout(flipCleanupTimer);
+        flipCleanupTimer = null;
+      }
+
+      // Reset any in-flight transform so we measure true resting positions
+      [panels, editor].forEach(el => {
+        el.style.transition = 'none';
+        el.style.transform = '';
+      });
+      const firstPanelsRect = panels.getBoundingClientRect();
+      const firstEditorRect = editor.getBoundingClientRect();
+
+      isOutputElevated = elevate;
+      if (elevate) {
+        panels.classList.remove('order-2');
+        panels.classList.add('order-1');
+        editor.classList.remove('order-1');
+        editor.classList.add('order-2');
+        if (consoleCard) consoleCard.classList.add('shadow-md');
+        if (sandboxCard) sandboxCard.classList.add('shadow-md');
+      } else {
+        panels.classList.remove('order-1');
+        panels.classList.add('order-2');
+        editor.classList.remove('order-2');
+        editor.classList.add('order-1');
+        if (consoleCard) consoleCard.classList.remove('shadow-md');
+        if (sandboxCard) sandboxCard.classList.remove('shadow-md');
+      }
+
+      const lastPanelsRect = panels.getBoundingClientRect();
+      const lastEditorRect = editor.getBoundingClientRect();
+      const dyPanels = firstPanelsRect.top - lastPanelsRect.top;
+      const dyEditor = firstEditorRect.top - lastEditorRect.top;
+
+      if (Math.abs(dyPanels) > 1 || Math.abs(dyEditor) > 1) {
+        panels.style.transform = 'translateY(' + dyPanels + 'px)';
+        editor.style.transform = 'translateY(' + dyEditor + 'px)';
+        void panels.offsetHeight;
+        const anim = 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)';
+        panels.style.transition = anim;
+        editor.style.transition = anim;
+        panels.style.transform = 'translateY(0)';
+        editor.style.transform = 'translateY(0)';
+        flipCleanupTimer = setTimeout(() => {
+          [panels, editor].forEach(el => {
+            el.style.transition = '';
+            el.style.transform = '';
+          });
+          flipCleanupTimer = null;
+        }, 340);
+      }
+
+      if (elevate) {
+        const targetTop = Math.max(0, window.scrollY + lastPanelsRect.top - 72);
+        if (lastPanelsRect.top < 72 || lastPanelsRect.top > window.innerHeight * 0.65) {
+          window.scrollTo({ top: targetTop, behavior: 'smooth' });
+        }
+      }
+    }
+
+    document.addEventListener('click', function (e) {
+      if (!isOutputElevated) return;
+      const panels = document.getElementById('output-panels');
+      const runBtn = document.getElementById('run-btn');
+      if (panels && panels.contains(e.target)) return;
+      if (runBtn && runBtn.contains(e.target)) return;
+      setOutputElevated(false);
+    });
 
     function markDirty() {
       const st = document.getElementById('run-status');
@@ -1498,6 +1587,7 @@
     function compileAndRun() {
       if (runTimer) clearTimeout(runTimer);
       if (runTimer2) clearTimeout(runTimer2);
+      setOutputElevated(true);
       runCounter += 1;
       const currentRun = runCounter;
       const startMs = Date.now();
