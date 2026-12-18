@@ -88,9 +88,9 @@
           <div class="flex items-center gap-1 shrink-0">
             <select id="status-filter" onchange="renderList()" class="px-2 py-1 rounded-lg text-xs font-medium bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
               <option value="ALL">All</option>
-              <option value="HARD">Int &amp; Hard</option>
+              <option value="BEG">Easy</option>
               <option value="INT">Intermediate</option>
-              <option value="ADV">Advanced</option>
+              <option value="ADV">Hard</option>
               <option value="TODO">Unsolved</option>
               <option value="DONE">Solved</option>
             </select>
@@ -1489,9 +1489,9 @@
         const isDone = solvedSet.has(q.id);
         if (st === 'DONE' && !isDone) return false;
         if (st === 'TODO' && isDone) return false;
+        if (st === 'BEG' && q.diff !== 'Beginner') return false;
         if (st === 'INT' && q.diff !== 'Intermediate') return false;
         if (st === 'ADV' && q.diff !== 'Advanced') return false;
-        if (st === 'HARD' && q.diff === 'Beginner') return false;
         return true;
       });
     }
