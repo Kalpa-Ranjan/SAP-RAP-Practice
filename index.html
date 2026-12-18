@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAP RAP 128 Coding Challenges &amp; Simulator</title>
+  <title>SAP RAP 160 Coding Challenges &amp; Simulator</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -46,7 +46,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-[var(--foreground)] truncate">SAP RAP Workbench</h1>
-            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">128 Challenges</span>
+            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">160 Challenges</span>
           </div>
         </div>
       </div>
@@ -54,7 +54,7 @@
       <!-- Shell Search + Progress + Actions -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <div class="flex items-center gap-2 px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)]">
-          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 128 Solved</span>
+          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 160 Solved</span>
           <div class="hidden sm:block w-16 h-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
             <div id="progress-bar" class="h-full bg-[var(--success)] transition-all duration-300" style="width: 0%"></div>
           </div>
@@ -91,6 +91,9 @@
             <button type="button" onclick="nudgeSidebar(60)" title="Expand Left Bar" class="hidden lg:inline-flex items-center justify-center w-6 h-6 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer">&rsaquo;</button>
             <select id="status-filter" onchange="renderList()" class="px-2 py-1 rounded-lg text-xs font-medium bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
               <option value="ALL">All</option>
+              <option value="HARD">Int &amp; Hard</option>
+              <option value="INT">Intermediate</option>
+              <option value="ADV">Advanced</option>
               <option value="TODO">Unsolved</option>
               <option value="DONE">Solved</option>
             </select>
@@ -911,6 +914,168 @@
        "define view entity ZC_Booking as projection on ZI_Booking {\n  key TravelId,\n  key BookingId,\n      // Add text.element & textArrangement\n      CarrierId,\n      _Carrier.Name as CarrierName\n}",
        "define view entity ZC_Booking as projection on ZI_Booking {\n  key TravelId,\n  key BookingId,\n      @ObjectModel.text.element: ['CarrierName']\n      @UI.textArrangement: #TEXT_FIRST\n      CarrierId,\n      _Carrier.Name as CarrierName\n}",
        [["@objectmodel\\.text\\.element\\s*:\\s*\\[\\s*'carriername'\\s*\\]","E359: Missing \"@ObjectModel.text.element: ['CarrierName']\"."],["@ui\\.textarrangement\\s*:\\s*#text_first","E360: Missing '@UI.textArrangement: #TEXT_FIRST'."]],
+       []],
+
+      // === Intermediate to Hard RAP Challenges (129-160) ===
+      [129,"CDS","Intermediate","CDS DDL","Parameterized CDS View Entity","Define CDS view entity ZI_TravelByDate with parameter p_begin_date : abap.dats and filter where begin_date >= $parameters.p_begin_date.","Syntax: with parameters p_begin_date : abap.dats ... $parameters.p_begin_date",
+       "define view entity ZI_TravelByDate\n  // Add input parameter p_begin_date\n  as select from ztravel\n{\n  key travel_id  as TravelId,\n      begin_date as BeginDate\n}",
+       "define view entity ZI_TravelByDate\n  with parameters\n    p_begin_date : abap.dats\n  as select from ztravel\n{\n  key travel_id  as TravelId,\n      begin_date as BeginDate\n}\nwhere\n  begin_date >= $parameters.p_begin_date",
+       [["with\\s+parameters","E361: Missing 'with parameters' clause."],["p_begin_date\\s*:\\s*abap\\.dats","E362: Declare parameter 'p_begin_date : abap.dats'."],["\\$parameters\\.p_begin_date","E363: Reference parameter via '$parameters.p_begin_date' in WHERE."]],
+       []],
+      [130,"CDS","Intermediate","CDS DDL","CDS Aggregation with SUM & GROUP BY","Create analytical CDS view ZI_AgencyRevenue summing total_price as TotalRevenue per agency_id and currency_code with @Semantics.amount.currencyCode and group by.","Use SUM( total_price ) as TotalRevenue and group by agency_id, currency_code.",
+       "define view entity ZI_AgencyRevenue\n  as select from ztravel\n{\n  key agency_id     as AgencyId,\n      currency_code as CurrencyCode,\n      // Add SUM aggregation and GROUP BY\n      total_price   as TotalRevenue\n}",
+       "define view entity ZI_AgencyRevenue\n  as select from ztravel\n{\n  key agency_id     as AgencyId,\n      currency_code as CurrencyCode,\n      @Semantics.amount.currencyCode: 'CurrencyCode'\n      sum( total_price ) as TotalRevenue\n}\ngroup by\n  agency_id,\n  currency_code",
+       [["@semantics\\.amount\\.currencycode\\s*:\\s*'currencycode'","E364: Add \"@Semantics.amount.currencyCode: 'CurrencyCode'\"."],["sum\\s*\\(\\s*total_price\\s*\\)\\s+as\\s+totalrevenue","E365: Aggregate using 'sum( total_price ) as TotalRevenue'."],["group\\s+by","E366: Non-aggregated key/currency fields require 'group by'."]],
+       []],
+      [131,"CDS","Advanced","CDS DDL","Virtual Element Calculated by ABAP Exit","In projection view ZC_Travel, declare virtual element DaysToLeave : abap.int4 annotated with @ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_CALC_DAYS'.","Syntax: @ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_CALC_DAYS' + virtual DaysToLeave : abap.int4",
+       "define root view entity ZC_Travel\n  provider contract transactional_query\n  as projection on ZI_Travel\n{\n  key TravelId,\n      BeginDate\n      // Add calculated virtual element DaysToLeave\n}",
+       "define root view entity ZC_Travel\n  provider contract transactional_query\n  as projection on ZI_Travel\n{\n  key TravelId,\n      BeginDate,\n      @ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_CALC_DAYS'\n      virtual DaysToLeave : abap.int4\n}",
+       [["@objectmodel\\.virtualelementcalculatedby\\s*:\\s*'abap:zcl_calc_days'","E367: Missing \"@ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_CALC_DAYS'\"."],["virtual\\s+daystoleave\\s*:\\s*abap\\.int4","E368: Declare 'virtual DaysToLeave : abap.int4'."]],
+       []],
+      [132,"BDEF","Intermediate","RAP BDEF","Enable Strict Mode 2 (strict(2)) with Draft","Configure managed BDEF header for ZI_Travel in class zbp_i_travel using strict ( 2 ); and with draft; plus draft table ztravel_d.","Modern Cloud RAP BDEFs enforce strict ( 2 ); alongside with draft; and draft table.",
+       "managed implementation in class zbp_i_travel unique;\n// Add strict(2) and draft header\n\ndefine behavior for ZI_Travel alias Travel\npersistent table ztravel\n{\n  create;\n}",
+       "managed implementation in class zbp_i_travel unique;\nstrict ( 2 );\nwith draft;\n\ndefine behavior for ZI_Travel alias Travel\npersistent table ztravel\ndraft table ztravel_d\nlock master total etag LastChangedAt\nauthorization master ( instance )\n{\n  create;\n}",
+       [["strict\\s*\\(\\s*2\\s*\\)\\s*;","E369: Enable 'strict ( 2 );' in BDEF header."],["with\\s+draft\\s*;","E370: Enable 'with draft;' in BDEF header."],["draft\\s+table\\s+ztravel_d","E371: Specify 'draft table ztravel_d'."]],
+       []],
+      [133,"BDEF","Advanced","RAP BDEF","Projection BDEF With Full Draft & Child Use","In projection BDEF for ZC_Travel under strict ( 2 ), expose use etag, CRUD, all 5 draft actions (Edit, Activate, Discard, Resume, Prepare), and _Booking { create; with draft; }.","Remember: in projection BDEF with draft, expose use action Edit; Activate; Discard; Resume; Prepare; and with draft on _Booking.",
+       "projection;\nstrict ( 2 );\nuse draft;\n\ndefine behavior for ZC_Travel alias Travel\n{\n  // Expose etag, CRUD, 5 draft actions, and _Booking\n}",
+       "projection;\nstrict ( 2 );\nuse draft;\n\ndefine behavior for ZC_Travel alias Travel\n{\n  use etag;\n  use create;\n  use update;\n  use delete;\n  use action Edit;\n  use action Activate;\n  use action Discard;\n  use action Resume;\n  use action Prepare;\n  use association _Booking { create; with draft; }\n}",
+       [["use\\s+etag\\s*;","E372: Missing 'use etag;'."],["use\\s+action\\s+edit\\s*;","E373: Expose 'use action Edit;'."],["use\\s+action\\s+activate\\s*;","E374: Expose 'use action Activate;'."],["use\\s+association\\s+_booking\\s*\\{\\s*create\\s*;\\s*with\\s+draft\\s*;\\s*\\}","E375: Expose 'use association _Booking { create; with draft; }'."]],
+       []],
+      [134,"BDEF","Advanced","RAP BDEF","Side Effects With Determine Action & Messages","Inside ZI_Travel behavior, configure side effects so field BookingFee affects TotalPrice and determine action ValidatePrice executed on field TotalPrice affects messages.","Syntax: side effects { field BookingFee affects field TotalPrice; determine action ValidatePrice executed on field TotalPrice affects messages; }",
+       "define behavior for ZI_Travel alias Travel\n{\n  determine action ValidatePrice { validation validateDates; }\n  // Add side effects block\n}",
+       "define behavior for ZI_Travel alias Travel\n{\n  determine action ValidatePrice { validation validateDates; }\n  side effects {\n    field BookingFee affects field TotalPrice;\n    determine action ValidatePrice executed on field TotalPrice affects messages;\n  }\n}",
+       [["side\\s+effects\\s*\\{","E376: Missing 'side effects { ... }' block."],["field\\s+bookingfee\\s+affects\\s+field\\s+totalprice","E377: Add 'field BookingFee affects field TotalPrice;'."],["determine\\s+action\\s+validateprice\\s+executed\\s+on\\s+field\\s+totalprice\\s+affects\\s+messages","E378: Trigger ValidatePrice messages on TotalPrice change."]],
+       []],
+      [135,"READ","Intermediate","ABAP EML","Read Draft Instances Using %tky Instead of %key","Inside a draft-enabled handler, read Travel using %tky mapped from keys via VALUE #( FOR k IN keys ( %tky = k-%tky ) ) so %is_draft is preserved.","Using %key strips %is_draft and misses draft rows; map %tky = k-%tky instead.",
+       "\" Read preserving draft/active indicator via %tky\nREAD ENTITIES OF ZI_Travel IN LOCAL MODE\n  ENTITY Travel\n  ALL FIELDS WITH VALUE #( )\n  RESULT DATA(lt_travel).",
+       "READ ENTITIES OF ZI_Travel IN LOCAL MODE\n  ENTITY Travel\n  ALL FIELDS WITH VALUE #( FOR k IN keys ( %tky = k-%tky ) )\n  RESULT DATA(lt_travel).",
+       [["read\\s+entities\\s+of\\s+zi_travel\\s+in\\s+local\\s+mode","E379: Use READ ENTITIES OF ZI_Travel IN LOCAL MODE."],["%tky\\s*=\\s*k-%tky","E380: Map '%tky = k-%tky' to preserve draft/active state."]],
+       [["%key\\s*=","E381 [Draft Trap]: Using %key drops %is_draft! Use %tky instead."]]],
+      [136,"READ","Advanced","ABAP EML","Multi-Level Deep Read: Travel -> Booking -> Supplement","In one READ ENTITIES call, read child Bookings via Travel BY \\_Booking, and grandchild BookSuppl via Booking BY \\_BookSuppl using lt_bookings.","Chain two ENTITY ... BY \\... clauses inside a single READ ENTITIES OF ZI_Travel statement.",
+       "READ ENTITIES OF ZI_Travel IN LOCAL MODE\n  ENTITY Travel BY \\_Booking\n  ALL FIELDS WITH CORRESPONDING #( keys )\n  RESULT DATA(lt_bookings).",
+       "READ ENTITIES OF ZI_Travel IN LOCAL MODE\n  ENTITY Travel BY \\_Booking\n  ALL FIELDS WITH CORRESPONDING #( keys )\n  RESULT DATA(lt_bookings)\n  ENTITY Booking BY \\_BookSuppl\n  ALL FIELDS WITH CORRESPONDING #( lt_bookings )\n  RESULT DATA(lt_suppl).",
+       [["entity\\s+travel\\s+by\\s+\\\\_booking","E382: Read Travel BY \\_Booking into lt_bookings."],["entity\\s+booking\\s+by\\s+\\\\_booksuppl","E383: Chain ENTITY Booking BY \\_BookSuppl."],["correspond.*\\(\\s*lt_bookings\\s*\\)","E384: Pass CORRESPONDING #( lt_bookings ) to read grandchild supplements."]],
+       []],
+      [137,"READ","Advanced","ABAP EML","Read Active Image of Draft Instance (%is_draft = mk-off)","Read the persistent active DB image for draft keys by explicitly setting %tky = k-%tky and overriding %is_draft = if_abap_behv=>mk-off.","Override %is_draft = if_abap_behv=>mk-off inside VALUE #( FOR k IN keys ( ... ) ).",
+       "\" Compare draft against saved active version\nREAD ENTITIES OF ZI_Travel IN LOCAL MODE\n  ENTITY Travel\n  ALL FIELDS WITH CORRESPONDING #( keys )\n  RESULT DATA(lt_active).",
+       "READ ENTITIES OF ZI_Travel IN LOCAL MODE\n  ENTITY Travel\n  ALL FIELDS WITH VALUE #( FOR k IN keys (\n    TravelId  = k-TravelId\n    %is_draft = if_abap_behv=>mk-off\n  ) )\n  RESULT DATA(lt_active).",
+       [["%is_draft\\s*=\\s*if_abap_behv=>mk-off","E385: Set '%is_draft = if_abap_behv=>mk-off' to read active DB image."],["result\\s+data\\(lt_active\\)","E386: Store active rows in RESULT DATA(lt_active)."]],
+       []],
+      [138,"MODIFY","Intermediate","ABAP EML","Use SET FIELDS WITH for Auto %control Flags","Update Description on TravelId '00000001' using UPDATE SET FIELDS WITH so RAP automatically populates %control flags for all provided fields.","Syntax: UPDATE SET FIELDS WITH VALUE #( ( TravelId = '00000001' Description = 'Auto Control' ) ).",
+       "MODIFY ENTITIES OF ZI_Travel\n  ENTITY Travel\n  \" Use SET FIELDS WITH instead of FIELDS ( ... )\n  UPDATE FIELDS ( Description ) WITH VALUE #(\n    ( TravelId = '00000001' Description = 'Auto Control' )\n  ).",
+       "MODIFY ENTITIES OF ZI_Travel\n  ENTITY Travel\n  UPDATE SET FIELDS WITH VALUE #(\n    ( TravelId = '00000001' Description = 'Auto Control' )\n  ).",
+       [["update\\s+set\\s+fields\\s+with","E387: Use 'UPDATE SET FIELDS WITH' to auto-populate %control."],["travelid\\s*=\\s*'00000001'","E388: Specify TravelId = '00000001'."]],
+       [["update\\s+fields\\s*\\(","E389: Replace explicit 'UPDATE FIELDS (...)' with 'UPDATE SET FIELDS WITH'."]]],
+      [139,"MODIFY","Advanced","ABAP EML","Chain %cid and %cid_ref in Single MODIFY ENTITIES","In one MODIFY ENTITIES call, CREATE Travel with %cid = 'TRV1' and immediately EXECUTE approveTravel referencing %cid_ref = 'TRV1'.","Chain CREATE ... and EXECUTE approveTravel FROM VALUE #( ( %cid_ref = 'TRV1' ) ) in one MODIFY ENTITIES.",
+       "MODIFY ENTITIES OF ZI_Travel\n  ENTITY Travel\n  CREATE FIELDS ( AgencyId Description ) WITH VALUE #(\n    ( %cid = 'TRV1' AgencyId = '070001' Description = 'Chain Test' )\n  ).",
+       "MODIFY ENTITIES OF ZI_Travel\n  ENTITY Travel\n  CREATE FIELDS ( AgencyId Description ) WITH VALUE #(\n    ( %cid = 'TRV1' AgencyId = '070001' Description = 'Chain Test' )\n  )\n  EXECUTE approveTravel FROM VALUE #(\n    ( %cid_ref = 'TRV1' )\n  )\n  MAPPED DATA(ls_mapped)\n  FAILED DATA(ls_failed).",
+       [["%cid\\s*=\\s*'trv1'","E390: Create Travel with %cid = 'TRV1'."],["execute\\s+approvetravel\\s+from","E391: Chain 'EXECUTE approveTravel FROM' in same MODIFY statement."],["%cid_ref\\s*=\\s*'trv1'","E392: Reference created row via %cid_ref = 'TRV1'."]],
+       []],
+      [140,"MODIFY","Advanced","ABAP EML","Modify Draft Instance via %is_draft = mk-on","Update OverallStatus = 'A' on the draft row for TravelId '00000001' by setting %tky-%is_draft = if_abap_behv=>mk-on and %tky-TravelId = '00000001'.","Draft mutations require %is_draft = if_abap_behv=>mk-on inside %tky.",
+       "MODIFY ENTITIES OF ZI_Travel\n  ENTITY Travel\n  UPDATE FIELDS ( OverallStatus ) WITH VALUE #(\n    ( TravelId = '00000001' OverallStatus = 'A' )\n  ).",
+       "MODIFY ENTITIES OF ZI_Travel\n  ENTITY Travel\n  UPDATE FIELDS ( OverallStatus ) WITH VALUE #(\n    ( %tky-%is_draft = if_abap_behv=>mk-on\n      %tky-TravelId  = '00000001'\n      OverallStatus  = 'A' )\n  ).",
+       [["%tky-%is_draft\\s*=\\s*if_abap_behv=>mk-on","E393: Set '%tky-%is_draft = if_abap_behv=>mk-on' to target draft instance."],["%tky-travelid\\s*=\\s*'00000001'","E394: Target '%tky-TravelId = '00000001''."]],
+       []],
+      [141,"MODIFY","Advanced","ABAP RAP","Implement Projection Augmentation (MODIFY AUGMENTING)","Inside projection handler method augment_create, use MODIFY AUGMENTING ENTITIES OF ZI_Travel ENTITY Travel CREATE SET FIELDS WITH lt_aug.","Projection augmentation uses MODIFY AUGMENTING ENTITIES OF <BaseBO> inside handler method.",
+       "METHOD augment_create.\n  DATA lt_aug TYPE TABLE FOR CREATE ZI_Travel.\n  \" Forward augmented creates to base BO\nENDMETHOD.",
+       "METHOD augment_create.\n  DATA lt_aug TYPE TABLE FOR CREATE ZI_Travel.\n  MODIFY AUGMENTING ENTITIES OF ZI_Travel\n    ENTITY Travel\n    CREATE SET FIELDS WITH lt_aug.\nENDMETHOD.",
+       [["method\\s+augment_create\\.","E395: Wrap in METHOD augment_create."],["modify\\s+augmenting\\s+entities\\s+of\\s+zi_travel","E396: Use 'MODIFY AUGMENTING ENTITIES OF ZI_Travel'."],["create\\s+set\\s+fields\\s+with\\s+lt_aug","E397: Call 'CREATE SET FIELDS WITH lt_aug'."]],
+       []],
+      [142,"LOGIC","Intermediate","ABAP RAP","Implement Precheck Update Handler (FOR PRECHECK)","In METHOD precheck_update, loop over entities where BeginDate > EndDate, append %tky to failed-travel, and report error before buffer modification.","Prechecks reject invalid payloads via failed-travel and reported-travel before MODIFY reaches the buffer.",
+       "METHOD precheck_update.\n  LOOP AT entities INTO DATA(ls_ent) WHERE BeginDate > ls_ent-EndDate.\n    \" Append to failed-travel and reported-travel\n  ENDLOOP.\nENDMETHOD.",
+       "METHOD precheck_update.\n  LOOP AT entities INTO DATA(ls_ent) WHERE BeginDate > ls_ent-EndDate.\n    APPEND VALUE #( %tky = ls_ent-%tky ) TO failed-travel.\n    APPEND VALUE #(\n      %tky = ls_ent-%tky\n      %msg = new_message_with_text(\n               severity = if_abap_behv_message=>severity-error\n               text     = 'BeginDate cannot exceed EndDate' )\n    ) TO reported-travel.\n  ENDLOOP.\nENDMETHOD.",
+       [["method\\s+precheck_update\\.","E398: Implement inside METHOD precheck_update."],["to\\s+failed-travel","E399: Reject update by appending to failed-travel."],["to\\s+reported-travel","E400: Add message to reported-travel."]],
+       []],
+      [143,"LOGIC","Intermediate","ABAP RAP","Prevent Infinite Loop in On-Modify Determination","Inside calculate_total, READ ENTITIES IN LOCAL MODE, DELETE rows where OverallStatus = 'A', and only if lt_travel IS NOT INITIAL call MODIFY ENTITIES IN LOCAL MODE.","Guard determinations by filtering unmodified/already-calculated rows before MODIFY ENTITIES IN LOCAL MODE.",
+       "METHOD calculate_total.\n  READ ENTITIES OF ZI_Travel IN LOCAL MODE\n    ENTITY Travel ALL FIELDS WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_travel).\n  \" Skip rows where OverallStatus = 'A' before MODIFY\nENDMETHOD.",
+       "METHOD calculate_total.\n  READ ENTITIES OF ZI_Travel IN LOCAL MODE\n    ENTITY Travel ALL FIELDS WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_travel).\n  DELETE lt_travel WHERE OverallStatus = 'A'.\n  IF lt_travel IS NOT INITIAL.\n    MODIFY ENTITIES OF ZI_Travel IN LOCAL MODE\n      ENTITY Travel UPDATE FIELDS ( OverallStatus )\n      WITH VALUE #( FOR ls IN lt_travel ( %tky = ls-%tky OverallStatus = 'A' ) ).\n  ENDIF.\nENDMETHOD.",
+       [["delete\\s+lt_travel\\s+where","E401: Filter out already processed rows via DELETE lt_travel WHERE ..."], ["if\\s+lt_travel\\s+is\\s+not\\s+initial","E402: Check IF lt_travel IS NOT INITIAL before modifying."],["modify\\s+entities\\s+of\\s+zi_travel\\s+in\\s+local\\s+mode","E403: Modify safely using IN LOCAL MODE."]],
+       []],
+      [144,"LOGIC","Advanced","ABAP RAP","Parent Validation Reading Child Entities With LINK","Inside validate_bookings, read Travel BY \\_Booking capturing LINK DATA(lt_links), check FlightPrice < 0, and append parent %tky using lt_links to failed-travel.","Use LINK DATA(lt_links) to resolve target-%tky back to parent source-%tky.",
+       "METHOD validate_bookings.\n  READ ENTITIES OF ZI_Travel IN LOCAL MODE\n    ENTITY Travel BY \\_Booking\n    FIELDS ( FlightPrice ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_book)\n    LINK DATA(lt_links).\n  \" Append parent %tky to failed-travel if FlightPrice < 0\nENDMETHOD.",
+       "METHOD validate_bookings.\n  READ ENTITIES OF ZI_Travel IN LOCAL MODE\n    ENTITY Travel BY \\_Booking\n    FIELDS ( FlightPrice ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_book)\n    LINK DATA(lt_links).\n  LOOP AT lt_book INTO DATA(ls_book) WHERE FlightPrice < 0.\n    APPEND VALUE #( %tky = lt_links[ target-%tky = ls_book-%tky ]-source-%tky ) TO failed-travel.\n  ENDLOOP.\nENDMETHOD.",
+       [["link\\s+data\\(lt_links\\)","E404: Capture association links via LINK DATA(lt_links)."],["target-%tky\\s*=\\s*ls_book-%tky","E405: Lookup parent via lt_links[ target-%tky = ls_book-%tky ]-source-%tky."],["to\\s+failed-travel","E406: Append parent %tky to failed-travel."]],
+       []],
+      [145,"LOGIC","Advanced","ABAP RAP","Child Draft State Area & %path Error Reporting","In child validation validate_carrier, clear %state_area = 'VAL_CARRIER' on reported-booking and append new error with %path = VALUE #( travel-%tky = ls_link-source-%tky ).","For child draft messages, populate %state_area and %path = VALUE #( travel-%tky = ... ) so Fiori links back to parent.",
+       "METHOD validate_carrier.\n  READ ENTITIES OF ZI_Booking IN LOCAL MODE\n    ENTITY Booking BY \\_Travel\n    FROM CORRESPONDING #( keys )\n    LINK DATA(lt_links).\n  \" Clear state area and report child error with %path\nENDMETHOD.",
+       "METHOD validate_carrier.\n  READ ENTITIES OF ZI_Booking IN LOCAL MODE\n    ENTITY Booking BY \\_Travel\n    FROM CORRESPONDING #( keys )\n    LINK DATA(lt_links).\n  LOOP AT keys INTO DATA(ls_key).\n    APPEND VALUE #( %tky = ls_key-%tky %state_area = 'VAL_CARRIER' ) TO reported-booking.\n    APPEND VALUE #(\n      %tky        = ls_key-%tky\n      %state_area = 'VAL_CARRIER'\n      %path       = VALUE #( travel-%tky = lt_links[ source-%tky = ls_key-%tky ]-target-%tky )\n      %msg        = new_message_with_text( severity = if_abap_behv_message=>severity-error text = 'Invalid Carrier' )\n    ) TO reported-booking.\n  ENDLOOP.\nENDMETHOD.",
+       [["%state_area\\s*=\\s*'val_carrier'","E407: Clear and set %state_area = 'VAL_CARRIER'."],["%path\\s*=\\s*value\\s*#\\(","E408: Populate %path for child-to-parent navigation in Fiori."],["to\\s+reported-booking","E409: Append message to reported-booking."]],
+       []],
+      [146,"ACTION","Intermediate","ABAP RAP","Implement Parameterized Action Reading %param","In METHOD apply_discount, read keys[ 1 ]-%param-discount_percent, update BookingFee via IN LOCAL MODE, and return RESULT VALUE #( FOR ls IN lt_upd ( %tky = ls-%tky %param = ls ) ).","Access action input parameters via keys[ 1 ]-%param-<field>.",
+       "METHOD apply_discount.\n  DATA(lv_pct) = keys[ 1 ]-%param-discount_percent.\n  \" Update Travel and populate result with %param = ls\nENDMETHOD.",
+       "METHOD apply_discount.\n  DATA(lv_pct) = keys[ 1 ]-%param-discount_percent.\n  MODIFY ENTITIES OF ZI_Travel IN LOCAL MODE\n    ENTITY Travel\n    UPDATE FIELDS ( BookingFee )\n    WITH VALUE #( FOR k IN keys ( %tky = k-%tky BookingFee = 100 - lv_pct ) )\n    REPORTED DATA(lt_rep).\n  READ ENTITIES OF ZI_Travel IN LOCAL MODE\n    ENTITY Travel ALL FIELDS WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_upd).\n  result = VALUE #( FOR ls IN lt_upd ( %tky = ls-%tky %param = ls ) ).\nENDMETHOD.",
+       [["%param-discount_percent","E410: Read parameter via keys[ 1 ]-%param-discount_percent."],["modify\\s+entities\\s+of\\s+zi_travel\\s+in\\s+local\\s+mode","E411: Update Travel IN LOCAL MODE."],["%param\\s*=\\s*ls","E412: Return updated instance in result %param = ls."]],
+       []],
+      [147,"ACTION","Advanced","ABAP RAP","Factory Action (copyTravel) With %cid Mapping","In METHOD copy_travel, read source rows, CREATE cloned rows passing %cid = keys[ sy-tabix ]-%cid (or INDEX INTO i), and assign lt_map-travel to mapped-travel.","Factory actions MUST preserve caller's %cid when populating mapped-travel.",
+       "METHOD copy_travel.\n  READ ENTITIES OF ZI_Travel IN LOCAL MODE\n    ENTITY Travel ALL FIELDS WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_src).\n  \" Create cloned instances and assign mapped-travel\nENDMETHOD.",
+       "METHOD copy_travel.\n  READ ENTITIES OF ZI_Travel IN LOCAL MODE\n    ENTITY Travel ALL FIELDS WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_src).\n  MODIFY ENTITIES OF ZI_Travel IN LOCAL MODE\n    ENTITY Travel\n    CREATE FIELDS ( AgencyId Description )\n    WITH VALUE #( FOR ls IN lt_src INDEX INTO i (\n      %cid        = keys[ i ]-%cid\n      AgencyId    = ls-AgencyId\n      Description = ls-Description\n    ) )\n    MAPPED DATA(lt_map).\n  mapped-travel = lt_map-travel.\nENDMETHOD.",
+       [["%cid\\s*=\\s*keys\\[\\s*i\\s*\\]-%cid","E413: Preserve caller %cid via keys[ i ]-%cid."],["mapped\\s+data\\(lt_map\\)","E414: Capture MAPPED DATA(lt_map)."],["mapped-travel\\s*=\\s*lt_map-travel","E415: Return created %cid->key mapping in mapped-travel."]],
+       []],
+      [148,"ACTION","Advanced","ABAP RAP","Dynamic Feature Control for Fields & Actions Together","Inside get_instance_features, control both %action-acceptTravel (fc-o-disabled when OverallStatus = 'A') and %field-BookingFee (fc-f-read_only when OverallStatus = 'A').","Combine %action-* (fc-o-*) and %field-* (fc-f-*) in the same result VALUE expression.",
+       "METHOD get_instance_features.\n  READ ENTITIES OF ZI_Travel IN LOCAL MODE\n    ENTITY Travel FIELDS ( OverallStatus ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_travel).\n  \" Set %action-acceptTravel and %field-BookingFee dynamically\nENDMETHOD.",
+       "METHOD get_instance_features.\n  READ ENTITIES OF ZI_Travel IN LOCAL MODE\n    ENTITY Travel FIELDS ( OverallStatus ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_travel).\n  result = VALUE #( FOR ls IN lt_travel (\n    %tky = ls-%tky\n    %action-acceptTravel = COND #( WHEN ls-OverallStatus = 'A' THEN if_abap_behv=>fc-o-disabled ELSE if_abap_behv=>fc-o-enabled )\n    %field-BookingFee    = COND #( WHEN ls-OverallStatus = 'A' THEN if_abap_behv=>fc-f-read_only ELSE if_abap_behv=>fc-f-unrestricted )\n  ) ).\nENDMETHOD.",
+       [["%action-accepttravel","E416: Control %action-acceptTravel."],["if_abap_behv=>fc-o-disabled","E417: Disable action via if_abap_behv=>fc-o-disabled."],["%field-bookingfee","E418: Control %field-BookingFee."],["if_abap_behv=>fc-f-read_only","E419: Make BookingFee read-only via if_abap_behv=>fc-f-read_only."]],
+       []],
+      [149,"COMMIT","Intermediate","ABAP RAP","Write Audit Log in save_modified (Additional Save)","Inside saver method save_modified, check IF update-travel IS NOT INITIAL and verify %control-OverallStatus = if_abap_behv=>mk-on before inserting into ztravel_log.","With additional save, inspect create-travel / update-travel / delete-travel and %control flags inside save_modified.",
+       "METHOD save_modified.\n  IF update-travel IS NOT INITIAL.\n    \" Insert audit row when %control-OverallStatus is set\n  ENDIF.\nENDMETHOD.",
+       "METHOD save_modified.\n  IF update-travel IS NOT INITIAL.\n    LOOP AT update-travel INTO DATA(ls_upd) WHERE %control-OverallStatus = if_abap_behv=>mk-on.\n      INSERT ztravel_log FROM @( VALUE #( travel_id = ls_upd-TravelId status = ls_upd-OverallStatus ) ).\n    ENDLOOP.\n  ENDIF.\nENDMETHOD.",
+       [["method\\s+save_modified\\.","E420: Implement inside METHOD save_modified."],["update-travel","E421: Inspect update-travel table."],["%control-overallstatus\\s*=\\s*if_abap_behv=>mk-on","E422: Check %control-OverallStatus = if_abap_behv=>mk-on."],["insert\\s+ztravel_log","E423: Persist audit record into ztravel_log."]],
+       []],
+      [150,"COMMIT","Advanced","ABAP RAP","Implement Saver finalize & cleanup Methods","In local saver class lsc_zi_travel (inheriting cl_abap_behavior_saver), implement REDEFINITION methods finalize and cleanup calling lcl_buffer=>cleanup( ).","Save sequence order: finalize -> check_before_save -> adjust_numbers -> save -> cleanup.",
+       "CLASS lsc_zi_travel IMPLEMENTATION.\n  METHOD finalize.\n  ENDMETHOD.\n  \" Add cleanup redefinition\nENDCLASS.",
+       "CLASS lsc_zi_travel IMPLEMENTATION.\n  METHOD finalize.\n  ENDMETHOD.\n  METHOD cleanup.\n    lcl_buffer=>cleanup( ).\n  ENDMETHOD.\nENDCLASS.",
+       [["method\\s+finalize\\.","E424: Include METHOD finalize."],["method\\s+cleanup\\.","E425: Include METHOD cleanup."],["lcl_buffer=>cleanup","E426: Clear buffer via lcl_buffer=>cleanup( )."]],
+       []],
+      [151,"COMMIT","Advanced","ABAP RAP","Extract %msg Text & Cause After Failed COMMIT","After COMMIT ENTITIES fails, loop at lt_reported-travel reading ls_rep-%msg->if_message~get_text( ) and inspect lt_failed-travel[ 1 ]-%fail-cause.","Use ls_rep-%msg->if_message~get_text( ) to extract readable error text from REPORTED.",
+       "COMMIT ENTITIES RESPONSE OF ZI_Travel\n  FAILED DATA(lt_failed)\n  REPORTED DATA(lt_reported).\nIF lt_failed-travel IS NOT INITIAL.\n  \" Read failure cause and %msg text\nENDIF.",
+       "COMMIT ENTITIES RESPONSE OF ZI_Travel\n  FAILED DATA(lt_failed)\n  REPORTED DATA(lt_reported).\nIF lt_failed-travel IS NOT INITIAL.\n  DATA(lv_cause) = lt_failed-travel[ 1 ]-%fail-cause.\n  LOOP AT lt_reported-travel INTO DATA(ls_rep).\n    DATA(lv_msg) = ls_rep-%msg->if_message~get_text( ).\n  ENDLOOP.\nENDIF.",
+       [["%fail-cause","E427: Inspect failure cause via %fail-cause."],["%msg->if_message~get_text","E428: Extract text via %msg->if_message~get_text( )."]],
+       []],
+      [152,"UNMANAGED","Intermediate","ABAP RAP","Implement Unmanaged Lock Using ENQUEUE FM","In unmanaged handler METHOD lock, call ENQUEUE_EZTRAVEL for each key and append %tky to failed-travel when sy-subrc <> 0.","Unmanaged BOs handle pessimistic locking manually in METHOD lock.",
+       "METHOD lock.\n  LOOP AT keys INTO DATA(ls_key).\n    \" Call ENQUEUE_EZTRAVEL and handle lock failure\n  ENDLOOP.\nENDMETHOD.",
+       "METHOD lock.\n  LOOP AT keys INTO DATA(ls_key).\n    CALL FUNCTION 'ENQUEUE_EZTRAVEL'\n      EXPORTING\n        travel_id    = ls_key-TravelId\n      EXCEPTIONS\n        foreign_lock = 1.\n    IF sy-subrc <> 0.\n      APPEND VALUE #( %tky = ls_key-%tky ) TO failed-travel.\n    ENDIF.\n  ENDLOOP.\nENDMETHOD.",
+       [["method\\s+lock\\.","E429: Implement inside METHOD lock."],["enqueue_eztravel","E430: Call lock FM 'ENQUEUE_EZTRAVEL'."],["to\\s+failed-travel","E431: Append locked key to failed-travel on sy-subrc <> 0."]],
+       []],
+      [153,"UNMANAGED","Advanced","ABAP RAP","Implement Unmanaged Create-By-Association (cba_Booking)","In METHOD cba_booking, loop over entities_cba and each row's %target, buffer creation via lcl_buffer=>create_booking, and append %cid + keys to mapped-booking.","Create-by-association receives nested parent + %target rows in entities_cba.",
+       "METHOD cba_booking.\n  LOOP AT entities_cba INTO DATA(ls_cba).\n    \" Loop at ls_cba-%target and append to mapped-booking\n  ENDLOOP.\nENDMETHOD.",
+       "METHOD cba_booking.\n  LOOP AT entities_cba INTO DATA(ls_cba).\n    LOOP AT ls_cba-%target INTO DATA(ls_target).\n      lcl_buffer=>create_booking( iv_travel = ls_cba-TravelId is_data = ls_target ).\n      APPEND VALUE #( %cid = ls_target-%cid TravelId = ls_cba-TravelId BookingId = ls_target-BookingId ) TO mapped-booking.\n    ENDLOOP.\n  ENDLOOP.\nENDMETHOD.",
+       [["entities_cba","E432: Loop over entities_cba."],["ls_cba-%target","E433: Iterate nested ls_cba-%target rows."],["to\\s+mapped-booking","E434: Return %cid and key in mapped-booking."]],
+       []],
+      [154,"UNMANAGED","Advanced","ABAP RAP","Handle Draft Edit Action Authorization Check","In get_instance_authorizations, check requested_authorizations-%action-Edit = if_abap_behv=>mk-on and return %action-Edit = if_abap_behv=>auth-unauthorized when OverallStatus = 'A'.","Switching a draft-enabled entity to Edit mode invokes %action-Edit authorization check.",
+       "METHOD get_instance_authorizations.\n  READ ENTITIES OF ZI_Travel IN LOCAL MODE\n    ENTITY Travel FIELDS ( OverallStatus ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_travel).\n  \" Check requested_authorizations-%action-Edit\nENDMETHOD.",
+       "METHOD get_instance_authorizations.\n  READ ENTITIES OF ZI_Travel IN LOCAL MODE\n    ENTITY Travel FIELDS ( OverallStatus ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_travel).\n  IF requested_authorizations-%action-Edit = if_abap_behv=>mk-on.\n    result = VALUE #( FOR ls IN lt_travel (\n      %tky         = ls-%tky\n      %action-Edit = COND #( WHEN ls-OverallStatus = 'A' THEN if_abap_behv=>auth-unauthorized ELSE if_abap_behv=>auth-allowed )\n    ) ).\n  ENDIF.\nENDMETHOD.",
+       [["requested_authorizations-%action-edit","E435: Check requested_authorizations-%action-Edit."],["if_abap_behv=>auth-unauthorized","E436: Deny via if_abap_behv=>auth-unauthorized."]],
+       []],
+      [155,"AUTH","Intermediate","DCL","DCL Role Filtering via Parent Association Path","Define DCL role ZI_Booking_DCL granting select on ZI_Booking where (_Travel.AgencyId) = aspect pfcg_auth( S_AGENCY, AGENCY, ACTVT = '03' ).","Navigate to parent fields in DCL using _Travel.AgencyId inside the WHERE clause.",
+       "@MappingRole: true\ndefine role ZI_Booking_DCL {\n  grant select on ZI_Booking\n    where ;\n}",
+       "@MappingRole: true\ndefine role ZI_Booking_DCL {\n  grant select on ZI_Booking\n    where ( _Travel.AgencyId ) = aspect pfcg_auth( S_AGENCY, AGENCY, ACTVT = '03' );\n}",
+       [["grant\\s+select\\s+on\\s+zi_booking","E437: Grant select on ZI_Booking."],["_travel\\.agencyid","E438: Filter via parent path '_Travel.AgencyId'."],["aspect\\s+pfcg_auth","E439: Use aspect pfcg_auth."]],
+       []],
+      [156,"AUTH","Advanced","ABAP RAP","Raise Business Event With Typed Parameter Payload","Inside saver save_modified, raise event ZI_Travel~StatusChanged passing both %key and %param = VALUE #( new_status = ls-OverallStatus ).","Syntax: RAISE ENTITY EVENT ZI_Travel~StatusChanged FROM VALUE #( FOR ls IN update-travel ( %key = ls-%key %param = ... ) ).",
+       "METHOD save_modified.\n  \" Raise ZI_Travel~StatusChanged with %param payload\nENDMETHOD.",
+       "METHOD save_modified.\n  RAISE ENTITY EVENT ZI_Travel~StatusChanged\n    FROM VALUE #( FOR ls IN update-travel (\n      %key   = ls-%key\n      %param = VALUE #( new_status = ls-OverallStatus )\n    ) ).\nENDMETHOD.",
+       [["raise\\s+entity\\s+event\\s+zi_travel~statuschanged","E440: Raise 'RAISE ENTITY EVENT ZI_Travel~StatusChanged'."],["%param\\s*=\\s*value\\s*#\\(","E441: Populate event payload via %param."]],
+       []],
+      [157,"CLEANCORE","Advanced","ABAP RAP","Filter, Sort & Paging in IF_RAP_QUERY_PROVIDER","Inside if_rap_query_provider~select, read get_filter( )->get_as_ranges( ), get_paging( )->get_page_size( ), get_sort_elements( ), and call set_total_number_of_records + set_data.","Always handle filter, paging, and sorting before calling set_total_number_of_records and set_data.",
+       "METHOD if_rap_query_provider~select.\n  \" Extract filter ranges, page size, sort elements, and return response\nENDMETHOD.",
+       "METHOD if_rap_query_provider~select.\n  DATA(lt_ranges) = io_request->get_filter( )->get_as_ranges( ).\n  DATA(lv_top)    = io_request->get_paging( )->get_page_size( ).\n  DATA(lt_sort)   = io_request->get_sort_elements( ).\n  io_response->set_total_number_of_records( lines( lt_result ) ).\n  io_response->set_data( lt_result ).\nENDMETHOD.",
+       [["get_filter\\s*\\(\\s*\\)->get_as_ranges","E442: Extract filters via io_request->get_filter( )->get_as_ranges( )."],["get_paging\\s*\\(\\s*\\)->get_page_size","E443: Extract paging via io_request->get_paging( )->get_page_size( )."],["get_sort_elements","E444: Extract sorting via io_request->get_sort_elements( )."],["io_response->set_total_number_of_records","E445: Set record count via io_response->set_total_number_of_records( ... )."]],
+       []],
+      [158,"CLEANCORE","Advanced","ABAP AMDP","Full AMDP Class Marker & SQLScript Window Function","Write complete ABAP AMDP class zcl_travel_amdp with INTERFACES if_amdp_marker_hdb and method get_ranked using RANK( ) OVER ( ORDER BY total_price DESC ) on ztravel.","Include DEFINITION with INTERFACES if_amdp_marker_hdb and IMPLEMENTATION with BY DATABASE FUNCTION FOR HDB LANGUAGE SQLSCRIPT.",
+       "CLASS zcl_travel_amdp DEFINITION PUBLIC FINAL CREATE PUBLIC.\n  PUBLIC SECTION.\n    \" Add AMDP marker and table function method\nENDCLASS.\nCLASS zcl_travel_amdp IMPLEMENTATION.\n  \" Implement SQLScript window function\nENDCLASS.",
+       "CLASS zcl_travel_amdp DEFINITION PUBLIC FINAL CREATE PUBLIC.\n  PUBLIC SECTION.\n    INTERFACES if_amdp_marker_hdb.\n    CLASS-METHODS get_ranked FOR TABLE FUNCTION ZI_Travel_Rank.\nENDCLASS.\nCLASS zcl_travel_amdp IMPLEMENTATION.\n  METHOD get_ranked BY DATABASE FUNCTION FOR HDB LANGUAGE SQLSCRIPT OPTIONS READ-ONLY USING ztravel.\n    RETURN SELECT client, travel_id, RANK( ) OVER ( ORDER BY total_price DESC ) AS price_rank FROM ztravel WHERE client = :p_clnt;\n  ENDMETHOD.\nENDCLASS.",
+       [["interfaces\\s+if_amdp_marker_hdb","E446: Class must include 'INTERFACES if_amdp_marker_hdb.'."],["for\\s+table\\s+function\\s+zi_travel_rank","E447: Declare 'FOR TABLE FUNCTION ZI_Travel_Rank'."],["rank\\s*\\(\\s*\\)\\s+over","E448: Compute rank using 'RANK( ) OVER ( ORDER BY ... )'."]],
+       []],
+      [159,"SERVICE","Advanced","ABAP Unit","RAP EML Integration Unit Test (ABAP Unit + CDS Double)","Create ABAP Unit test class ltc_rap_test (FOR TESTING RISK LEVEL HARMLESS DURATION SHORT), mock ZI_TRAVEL with cl_cds_test_environment=>create_for_multiple_cds, run MODIFY + COMMIT, and assert m-travel.","Use cl_cds_test_environment=>create_for_multiple_cds in setup and cl_abap_unit_assert=>assert_not_initial after COMMIT ENTITIES.",
+       "CLASS ltc_rap_test DEFINITION FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.\n  PRIVATE SECTION.\n    CLASS-DATA go_env TYPE REF TO if_cds_test_environment.\n    METHODS setup.\n    METHODS test_create_commit FOR TESTING.\nENDCLASS.\nCLASS ltc_rap_test IMPLEMENTATION.\n  \" Implement setup and test_create_commit\nENDCLASS.",
+       "CLASS ltc_rap_test DEFINITION FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.\n  PRIVATE SECTION.\n    CLASS-DATA go_env TYPE REF TO if_cds_test_environment.\n    METHODS setup.\n    METHODS test_create_commit FOR TESTING.\nENDCLASS.\nCLASS ltc_rap_test IMPLEMENTATION.\n  METHOD setup.\n    go_env = cl_cds_test_environment=>create_for_multiple_cds( i_for_entities = VALUE #( ( i_name = 'ZI_TRAVEL' ) ) ).\n  ENDMETHOD.\n  METHOD test_create_commit.\n    MODIFY ENTITIES OF ZI_Travel ENTITY Travel CREATE SET FIELDS WITH VALUE #( ( %cid = 'C1' Description = 'Test' ) ) MAPPED DATA(m).\n    COMMIT ENTITIES.\n    cl_abap_unit_assert=>assert_not_initial( m-travel ).\n  ENDMETHOD.\nENDCLASS.",
+       [["for\\s+testing\\s+risk\\s+level\\s+harmless","E449: Declare ABAP Unit class FOR TESTING RISK LEVEL HARMLESS."],["cl_cds_test_environment=>create_for_multiple_cds","E450: Create CDS double via cl_cds_test_environment=>create_for_multiple_cds."],["cl_abap_unit_assert=>assert_not_initial","E451: Assert mapped rows with cl_abap_unit_assert=>assert_not_initial."]],
+       []],
+      [160,"SERVICE","Advanced","ABAP Cloud","Trigger Controlled bgPF Inside RAP Save Sequence","Inside save_modified, wrap cl_bgmc_process_factory=>get_default( )->create( ) in TRY ... CATCH cx_bgmc and attach NEW zcl_bgpf_notify( ) via set_operation and save_for_execution( ).","Controlled bgPF operations inside save_modified catch cx_bgmc and call save_for_execution( ).",
+       "METHOD save_modified.\n  \" Trigger bgPF task inside TRY ... CATCH cx_bgmc\nENDMETHOD.",
+       "METHOD save_modified.\n  TRY.\n      DATA(lo_proc) = cl_bgmc_process_factory=>get_default( )->create( ).\n      lo_proc->set_operation( NEW zcl_bgpf_notify( ) ).\n      lo_proc->save_for_execution( ).\n    CATCH cx_bgmc INTO DATA(lx_bgmc).\n  ENDTRY.\nENDMETHOD.",
+       [["try\\.","E452: Wrap bgPF creation in TRY ... CATCH cx_bgmc."],["cl_bgmc_process_factory=>get_default","E453: Call cl_bgmc_process_factory=>get_default( )->create( )."],["catch\\s+cx_bgmc","E454: Catch cx_bgmc exception."],["save_for_execution","E455: Schedule task with save_for_execution( )."]],
        []]
     ];
 
@@ -1027,6 +1192,9 @@
         const isDone = solvedSet.has(q.id);
         if (st === 'DONE' && !isDone) return false;
         if (st === 'TODO' && isDone) return false;
+        if (st === 'INT' && q.diff !== 'Intermediate') return false;
+        if (st === 'ADV' && q.diff !== 'Advanced') return false;
+        if (st === 'HARD' && q.diff === 'Beginner') return false;
         return true;
       });
     }
@@ -1048,10 +1216,17 @@
 
     const FLOW_ORDER = {
       DDIC:      [107, 108, 109, 110, 111, 112, 113],
-      CDS:       [1, 2, 3, 122, 4, 5, 6, 7, 8, 126, 127, 128, 9, 102, 105, 10],
-      MODIFY:    [31, 32, 33, 123, 34, 35, 36, 37, 38, 39, 40],
-      CLEANCORE: [91, 92, 93, 94, 95, 96, 124, 97, 98, 99, 100],
-      SERVICE:   [101, 106, 114, 115, 125]
+      CDS:       [1, 2, 3, 122, 4, 5, 6, 129, 130, 7, 8, 126, 127, 128, 9, 102, 105, 10, 131],
+      BDEF:      [11, 132, 12, 13, 133, 14, 15, 16, 116, 17, 18, 19, 20, 117, 103, 104, 134, 118, 119, 120, 121],
+      READ:      [21, 22, 26, 23, 24, 25, 27, 28, 135, 136, 137, 29, 30],
+      MODIFY:    [31, 32, 33, 123, 34, 35, 36, 37, 38, 138, 39, 139, 140, 40, 141],
+      LOGIC:     [51, 52, 53, 54, 55, 56, 142, 143, 57, 58, 59, 60, 144, 145],
+      ACTION:    [61, 62, 63, 146, 64, 147, 65, 66, 148, 67, 68, 69, 70],
+      COMMIT:    [41, 42, 43, 44, 45, 46, 149, 47, 48, 49, 50, 150, 151],
+      UNMANAGED: [71, 72, 73, 74, 75, 152, 153, 76, 77, 78, 79, 80, 154],
+      AUTH:      [81, 82, 83, 155, 84, 85, 86, 87, 88, 156, 89, 90],
+      CLEANCORE: [91, 92, 158, 93, 94, 95, 96, 157, 124, 97, 98, 99, 100],
+      SERVICE:   [101, 106, 159, 114, 115, 125, 160]
     };
     function sortByRapFlow(qs, catKey) {
       const order = FLOW_ORDER[catKey];
@@ -1431,7 +1606,7 @@
         if (/^\s*IF\s+/im.test(clean) && !/\bENDIF\s*\./i.test(clean)) errs.push('E103: Unclosed IF block — missing ENDIF.');
         if (/^\s*LOOP\s+/im.test(clean) && !/\bENDLOOP\s*\./i.test(clean)) errs.push('E104: Unclosed LOOP block — missing ENDLOOP.');
         if (/^\s*TRY\s*\./im.test(clean) && !/\bENDTRY\s*\./i.test(clean)) errs.push('E104b: Unclosed TRY block — missing ENDTRY.');
-        const hasAbapKw = /\b(READ\s+ENTIT|MODIFY\s+ENTIT|COMMIT\s+ENTITIES|ROLLBACK\s+ENTITIES|CONVERT\s+KEY|SELECT\b|METHOD\b|CLASS\b|DATA\b|IF\b|LOOP\b|APPEND\b|DELETE\b|INSERT\b|AUTHORITY-CHECK\b|RAISE\b|RETURN\b|go_env|lo_proc)\b/i.test(clean);
+        const hasAbapKw = /\b(READ\s+ENTIT(?:Y|IES)|MODIFY\s+ENTIT(?:Y|IES)|COMMIT\s+ENTITIES|ROLLBACK\s+ENTITIES|CONVERT\s+KEY|SELECT\b|METHOD\b|CLASS\b|DATA\b|IF\b|LOOP\b|APPEND\b|DELETE\b|INSERT\b|AUTHORITY-CHECK\b|RAISE\b|RETURN\b|CALL\s+FUNCTION|go_env|lo_proc)\b/i.test(clean);
         if (!hasAbapKw) {
           errs.push('E107: Unrecognized ABAP / EML statement.');
         }
