@@ -4,8 +4,11 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SAP RAP 216 Coding Challenges &amp; Simulator</title>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="dns-prefetch" href="https://www.gstatic.com" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
+    .q-tile-opt { content-visibility: auto; contain-intrinsic-size: 0 36px; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 9999px; }
@@ -1376,40 +1379,88 @@
        []]
     ];
 
-    const QUESTIONS = RAW_QUESTIONS.map(q => ({
-      id: q[0], cat: q[1], diff: q[2], lang: q[3], title: q[4],
-      prompt: q[5], hint: q[6], tpl: q[7], sol: q[8], rules: q[9], forbid: q[10]
-    }));
+    const QUESTION_MAP = new Map();
+    const QUESTIONS = RAW_QUESTIONS.map(q => {
+      const obj = {
+        id: q[0], cat: q[1], diff: q[2], lang: q[3], title: q[4],
+        prompt: q[5], hint: q[6], tpl: q[7], sol: q[8], rules: q[9], forbid: q[10],
+        compiledRules: q[9].map(([pat, msg]) => [new RegExp(pat, 'im'), msg]),
+        compiledForbid: q[10].map(([pat, msg]) => [new RegExp(pat, 'im'), msg])
+      };
+      QUESTION_MAP.set(obj.id, obj);
+      return obj;
+    });
 
     const STORAGE_KEY = 'sap_rap_100_solved_v1';
-    function safeLoadSolved() {
+    const DRAFTS_KEY  = 'sap_rap_wb_drafts_v1';
+    const PREFS_KEY   = 'sap_rap_wb_prefs_v1';
+    const SANDBOX_KEY = 'sap_rap_wb_sandbox_v1';
+
+    function safeLoadJson(key, fallback) {
       try {
-        return new Set(JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '[]'));
+        const raw = window.localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
       } catch (e) {
-        return new Set();
+        return fallback;
       }
+    }
+    function safeSaveJson(key, val) {
+      try {
+        window.localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {
+        // Sandboxed preview without localStorage access: keep state in memory
+      }
+    }
+    function safeLoadSolved() {
+      const arr = safeLoadJson(STORAGE_KEY, []);
+      return new Set(Array.isArray(arr) ? arr : []);
     }
     function safeSaveSolved(setObj) {
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...setObj]));
-      } catch (e) {
-        // Sandboxed preview without localStorage access: keep progress in memory
-      }
+      safeSaveJson(STORAGE_KEY, [...setObj]);
     }
-    let solvedSet = safeLoadSolved();
-    let activeId = 1;
 
-    // Sandbox Mock State
+    let solvedSet = safeLoadSolved();
+    let draftMap = safeLoadJson(DRAFTS_KEY, {}) || {};
+    let prefs = Object.assign({ activeId: 1, filter: 'ALL', sidebarWidth: 360, sidebarOpen: true }, safeLoadJson(PREFS_KEY, {}) || {});
+    let activeId = QUESTION_MAP.has(prefs.activeId) ? prefs.activeId : 1;
+    let draftSaveTimer = null;
+
+    function scheduleSaveDrafts(immediate) {
+      if (draftSaveTimer) {
+        clearTimeout(draftSaveTimer);
+        draftSaveTimer = null;
+      }
+      if (immediate) {
+        safeSaveJson(DRAFTS_KEY, draftMap);
+        return;
+      }
+      draftSaveTimer = setTimeout(() => {
+        draftSaveTimer = null;
+        safeSaveJson(DRAFTS_KEY, draftMap);
+      }, 250);
+    }
+
+    function savePrefs() {
+      safeSaveJson(PREFS_KEY, prefs);
+    }
+
+    // Sandbox Mock State (restored from browser cache when available)
     const DEFAULT_DB = () => ([
       { TravelId: '00000001', AgencyId: '070001', Description: 'Q4 Client Summit', OverallStatus: 'O' },
       { TravelId: '00000002', AgencyId: '070002', Description: 'TechEd Berlin', OverallStatus: 'A' }
     ]);
-    let mockDB = DEFAULT_DB();
-    let mockBuffer = [];
+    const cachedSandbox = safeLoadJson(SANDBOX_KEY, null);
+    let mockDB = (cachedSandbox && Array.isArray(cachedSandbox.db)) ? cachedSandbox.db : DEFAULT_DB();
+    let mockBuffer = (cachedSandbox && Array.isArray(cachedSandbox.buffer)) ? cachedSandbox.buffer : [];
+
+    function saveSandbox() {
+      safeSaveJson(SANDBOX_KEY, { db: mockDB, buffer: mockBuffer });
+    }
 
     function resetSandboxDB() {
       mockDB = DEFAULT_DB();
       mockBuffer = [];
+      saveSandbox();
       renderSandbox();
     }
 
@@ -1435,14 +1486,19 @@
       document.getElementById('db-view').innerHTML = renderTable(mockDB, '(no rows)');
     }
 
+    let lastLineCount = 0;
     function syncLineNumbers() {
       const ed = document.getElementById('code-editor');
       const ln = document.getElementById('line-numbers');
       if (!ed || !ln) return;
-      const count = Math.max(1, (ed.value || '').split('\n').length);
-      let nums = [];
-      for (let i = 1; i <= count; i++) nums.push(i);
-      ln.textContent = nums.join('\n');
+      const val = ed.value || '';
+      let count = 1, pos = -1;
+      while ((pos = val.indexOf('\n', pos + 1)) !== -1) count++;
+      if (count === lastLineCount) return;
+      lastLineCount = count;
+      let out = '1';
+      for (let i = 2; i <= count; i++) out += '\n' + i;
+      ln.textContent = out;
       ln.style.whiteSpace = 'pre';
     }
 
@@ -1549,12 +1605,24 @@
 
     const DISP_NUM = {};
     const ORDERED_IDS = [];
+    const ORDERED_INDEX_MAP = new Map();
+    const CAT_QUESTIONS = new Map();
+    const CAT_TOTALS = new Map();
     {
       let seq = 1;
+      const byCat = new Map();
+      CATEGORIES.forEach(c => byCat.set(c.key, []));
+      QUESTIONS.forEach(q => {
+        const arr = byCat.get(q.cat);
+        if (arr) arr.push(q);
+      });
       CATEGORIES.forEach((cat, idx) => {
         const start = seq;
-        const flowQs = sortByRapFlow(QUESTIONS.filter(q => q.cat === cat.key), cat.key);
+        const flowQs = sortByRapFlow(byCat.get(cat.key) || [], cat.key);
+        CAT_QUESTIONS.set(cat.key, flowQs);
+        CAT_TOTALS.set(cat.key, flowQs.length);
         flowQs.forEach(q => {
+          ORDERED_INDEX_MAP.set(q.id, ORDERED_IDS.length);
           DISP_NUM[q.id] = seq++;
           ORDERED_IDS.push(q.id);
         });
@@ -1563,23 +1631,31 @@
         cat.range = 'Q' + start + '–' + end;
       });
     }
-    let selectedCat = 'DDIC';
-    let sidebarOpen = true;
-    let sidebarWidth = 360;
+    let selectedCat = (QUESTION_MAP.get(activeId) || {}).cat || 'DDIC';
+    let sidebarOpen = prefs.sidebarOpen !== false;
+    let sidebarWidth = Number(prefs.sidebarWidth) || 360;
 
-    function setSidebarWidth(px) {
+    function setSidebarWidth(px, skipSave) {
       const cont = document.getElementById('split-container');
       const maxW = cont && cont.clientWidth ? Math.max(320, cont.clientWidth - 360) : 640;
       sidebarWidth = Math.max(230, Math.min(px, maxW));
       if (cont && cont.style) cont.style.setProperty('--sidebar-w', sidebarWidth + 'px');
+      if (!skipSave) {
+        prefs.sidebarWidth = sidebarWidth;
+        savePrefs();
+      }
     }
 
-    function toggleSidebar() {
+    function toggleSidebar(skipSave) {
       sidebarOpen = !sidebarOpen;
       const sb = document.getElementById('left-sidebar');
       const rz = document.getElementById('split-resizer');
       if (sb) sb.classList.toggle('hidden', !sidebarOpen);
       if (rz) rz.classList.toggle('lg:flex', sidebarOpen);
+      if (!skipSave) {
+        prefs.sidebarOpen = sidebarOpen;
+        savePrefs();
+      }
     }
 
     function initSidebarResizer() {
@@ -1619,9 +1695,10 @@
 
     function selectCategory(catKey) {
       selectedCat = catKey;
-      const catQs = sortByRapFlow(QUESTIONS.filter(q => q.cat === catKey), catKey);
+      const catQs = CAT_QUESTIONS.get(catKey) || [];
       const firstQ = catQs[0];
-      if (firstQ && QUESTIONS.find(q => q.id === activeId)?.cat !== catKey) {
+      const curQ = QUESTION_MAP.get(activeId);
+      if (firstQ && (!curQ || curQ.cat !== catKey)) {
         selectQuestion(firstQ.id);
       } else {
         renderList();
@@ -1651,13 +1728,25 @@
       const catGrid = document.getElementById('category-grid');
       const list = document.getElementById('question-list');
       const heading = document.getElementById('active-cat-heading');
-      const filteredAll = getFiltered();
+      const filterEl = document.getElementById('status-filter');
+      const st = filterEl ? filterEl.value : 'ALL';
+      if (prefs.filter !== st) {
+        prefs.filter = st;
+        savePrefs();
+      }
 
-      // Render compact 2x5 Category Tiles inside Left Bar
-      catGrid.innerHTML = '';
+      // Single O(solvedSet.size) pass for category solved counts
+      const solvedByCat = new Map();
+      solvedSet.forEach(sid => {
+        const sq = QUESTION_MAP.get(sid);
+        if (sq) solvedByCat.set(sq.cat, (solvedByCat.get(sq.cat) || 0) + 1);
+      });
+
+      // Render compact Category Tiles via DocumentFragment (1 DOM reflow)
+      const catFrag = document.createDocumentFragment();
       CATEGORIES.forEach((cat, catIdx) => {
-        const totalInCat = QUESTIONS.filter(q => q.cat === cat.key).length;
-        const solvedInCat = QUESTIONS.filter(q => q.cat === cat.key && solvedSet.has(q.id)).length;
+        const totalInCat = CAT_TOTALS.get(cat.key) || 0;
+        const solvedInCat = solvedByCat.get(cat.key) || 0;
         const isSel = selectedCat === cat.key;
         const fullCatTip = cat.label + ' (' + cat.range + ') — ' + solvedInCat + '/' + totalInCat + ' solved';
 
@@ -1667,7 +1756,7 @@
         card.onmouseleave = hideTip;
         card.onclick = () => selectCategory(cat.key);
         const spanCls = (catIdx === CATEGORIES.length - 1 && CATEGORIES.length % 2 === 1) ? 'col-span-2 ' : '';
-        card.className = spanCls + 'text-left px-2 py-1.5 rounded-lg border transition-all cursor-pointer flex items-center justify-between gap-1 text-xs ' +
+        card.className = 'q-tile-opt ' + spanCls + 'text-left px-2 py-1.5 rounded-lg border transition-all cursor-pointer flex items-center justify-between gap-1 text-xs ' +
           (isSel
             ? 'bg-[var(--background)] border-[var(--primary)] ring-1 ring-[var(--primary)] font-semibold'
             : 'bg-[var(--background)] border-[var(--border)] hover:border-[var(--primary)]');
@@ -1677,11 +1766,22 @@
             (solvedInCat === totalInCat ? 'text-[var(--success)] font-bold' : 'text-[var(--muted-foreground)]') + '">' +
             solvedInCat + '/' + totalInCat +
           '</span>';
-        catGrid.appendChild(card);
+        catFrag.appendChild(card);
       });
+      catGrid.innerHTML = '';
+      catGrid.appendChild(catFrag);
 
-      // Determine Question items to show in Left Bar (ordered by SAP RAP flow)
-      const tiles = sortByRapFlow(filteredAll.filter(q => q.cat === selectedCat), selectedCat);
+      // Filter only selected category using pre-sorted CAT_QUESTIONS
+      const catItems = CAT_QUESTIONS.get(selectedCat) || [];
+      const tiles = st === 'ALL' ? catItems : catItems.filter(q => {
+        const isDone = solvedSet.has(q.id);
+        if (st === 'DONE') return isDone;
+        if (st === 'TODO') return !isDone;
+        if (st === 'BEG') return q.diff === 'Beginner';
+        if (st === 'INT') return q.diff === 'Intermediate';
+        if (st === 'ADV') return q.diff === 'Advanced';
+        return true;
+      });
       const activeCatObj = CATEGORIES.find(c => c.key === selectedCat);
       if (heading) {
         const headingText = activeCatObj ? activeCatObj.label + ' (' + activeCatObj.range + ')' : '';
@@ -1699,6 +1799,7 @@
       }
 
       const diffDot = { Beginner: 'bg-[var(--success)]', Intermediate: 'bg-[var(--warning)]', Advanced: 'bg-[var(--error)]' };
+      const listFrag = document.createDocumentFragment();
       tiles.forEach(q => {
         const isSel = q.id === activeId;
         const isDone = solvedSet.has(q.id);
@@ -1709,7 +1810,7 @@
         tile.onmouseenter = () => showTip(tile, fullQTip);
         tile.onmouseleave = hideTip;
         tile.onclick = () => selectQuestion(q.id);
-        tile.className = 'w-full text-left px-2.5 py-2 rounded-lg border text-xs transition-all cursor-pointer flex items-center justify-between gap-2 ' +
+        tile.className = 'q-tile-opt w-full text-left px-2.5 py-2 rounded-lg border text-xs transition-all cursor-pointer flex items-center justify-between gap-2 ' +
           (isSel
             ? 'bg-[var(--background)] border-[var(--primary)] border-l-4 font-semibold'
             : 'bg-[var(--background)] border-[var(--border)] hover:border-[var(--primary)]');
@@ -1721,8 +1822,9 @@
           (isDone
             ? '<span class="shrink-0 text-xs font-semibold text-[var(--success)]">&#10003;</span>'
             : '<span class="shrink-0 text-xs text-[var(--muted-foreground)]">' + escapeHtml(q.diff.slice(0, 3)) + '</span>');
-        list.appendChild(tile);
+        listFrag.appendChild(tile);
       });
+      list.appendChild(listFrag);
     }
 
     function escapeHtml(s) {
@@ -1742,9 +1844,13 @@
     }
 
     function selectQuestion(id) {
+      const q = QUESTION_MAP.get(id);
+      if (!q) return;
       activeId = id;
-      const q = QUESTIONS.find(x => x.id === id);
       selectedCat = q.cat;
+      prefs.activeId = id;
+      savePrefs();
+      isDirtyUI = false;
       document.getElementById('q-num').textContent = '#' + (DISP_NUM[q.id] || q.id) + ' / ' + QUESTIONS.length;
       document.getElementById('q-cat').textContent = q.cat;
       document.getElementById('q-lang').textContent = q.lang;
@@ -1761,7 +1867,8 @@
       document.getElementById('q-hint-box').classList.add('hidden');
       const ht = document.getElementById('q-hint-text');
       if (ht) ht.textContent = q.hint;
-      document.getElementById('code-editor').value = q.tpl;
+      const savedDraft = Object.prototype.hasOwnProperty.call(draftMap, id) ? draftMap[id] : q.tpl;
+      document.getElementById('code-editor').value = savedDraft;
       syncLineNumbers();
       setOutputElevated(false);
       setConsole('Ready', 'Click "Compile & Execute" (or press Ctrl+Enter) to validate syntax, RAP rules, and simulated execution.', 'neutral');
@@ -1769,16 +1876,30 @@
     }
 
     function prevQuestion() {
-      const idx = ORDERED_IDS.indexOf(activeId);
-      if (idx > 0) selectQuestion(ORDERED_IDS[idx - 1]);
+      const idx = ORDERED_INDEX_MAP.get(activeId);
+      if (idx !== undefined && idx > 0) selectQuestion(ORDERED_IDS[idx - 1]);
     }
     function nextQuestion() {
-      const idx = ORDERED_IDS.indexOf(activeId);
-      if (idx >= 0 && idx < ORDERED_IDS.length - 1) selectQuestion(ORDERED_IDS[idx + 1]);
+      const idx = ORDERED_INDEX_MAP.get(activeId);
+      if (idx !== undefined && idx < ORDERED_IDS.length - 1) selectQuestion(ORDERED_IDS[idx + 1]);
     }
     function toggleHint() { document.getElementById('q-hint-box').classList.toggle('hidden'); }
-    function loadTemplate() { document.getElementById('code-editor').value = QUESTIONS.find(x => x.id === activeId).tpl; syncLineNumbers(); }
-    function loadSolution() { document.getElementById('code-editor').value = QUESTIONS.find(x => x.id === activeId).sol; syncLineNumbers(); }
+    function loadTemplate() {
+      const q = QUESTION_MAP.get(activeId);
+      delete draftMap[activeId];
+      scheduleSaveDrafts(true);
+      isDirtyUI = false;
+      document.getElementById('code-editor').value = q.tpl;
+      syncLineNumbers();
+    }
+    function loadSolution() {
+      const q = QUESTION_MAP.get(activeId);
+      draftMap[activeId] = q.sol;
+      scheduleSaveDrafts();
+      isDirtyUI = false;
+      document.getElementById('code-editor').value = q.sol;
+      syncLineNumbers();
+    }
 
     function setPipeline(s1, s2, s3) {
       const map = {
@@ -2049,7 +2170,17 @@
       setOutputElevated(false);
     });
 
+    let isDirtyUI = false;
     function markDirty() {
+      const ed = document.getElementById('code-editor');
+      const q = QUESTION_MAP.get(activeId);
+      if (ed && q) {
+        if (ed.value === q.tpl) delete draftMap[activeId];
+        else draftMap[activeId] = ed.value;
+        scheduleSaveDrafts();
+      }
+      if (isDirtyUI) return;
+      isDirtyUI = true;
       const st = document.getElementById('run-status');
       const card = document.getElementById('console-card');
       if (st && st.textContent !== 'Compiling...') {
@@ -2063,6 +2194,8 @@
     function compileAndRun() {
       if (runTimer) clearTimeout(runTimer);
       if (runTimer2) clearTimeout(runTimer2);
+      isDirtyUI = false;
+      scheduleSaveDrafts(true);
       setOutputElevated(true);
       runCounter += 1;
       const currentRun = runCounter;
@@ -2086,7 +2219,7 @@
         out.textContent = '[Run #' + currentRun + '] Step 1/3: Checking syntax & delimiters...';
       }
 
-      const q = QUESTIONS.find(x => x.id === activeId);
+      const q = QUESTION_MAP.get(activeId);
       const raw = document.getElementById('code-editor').value;
       const clean = stripComments(raw, q.lang).trim();
 
@@ -2131,11 +2264,11 @@
           setRunningUI(false);
 
           const ruleErrors = [];
-          q.forbid.forEach(([pat, msg]) => {
-            if (new RegExp(pat, 'im').test(clean)) ruleErrors.push(msg);
+          q.compiledForbid.forEach(([rx, msg]) => {
+            if (rx.test(clean)) ruleErrors.push(msg);
           });
-          q.rules.forEach(([pat, msg]) => {
-            if (!new RegExp(pat, 'im').test(clean)) ruleErrors.push(msg);
+          q.compiledRules.forEach(([rx, msg]) => {
+            if (!rx.test(clean)) ruleErrors.push(msg);
           });
 
           const elapsed = Math.max(180, Date.now() - startMs);
@@ -2162,6 +2295,7 @@
           saveProgress();
           renderList();
           renderSandbox();
+          saveSandbox();
           if (clean.toLowerCase().includes('modify entities') || clean.toLowerCase().includes('commit entities') || clean.toLowerCase().includes('rollback entities')) {
             triggerAnim('sandbox-card', 'anim-pass');
           }
@@ -2340,11 +2474,35 @@
       } catch (e) {}
     }
 
+    function initBrowserCacheAndPrefs() {
+      const filterEl = document.getElementById('status-filter');
+      if (filterEl && prefs.filter) filterEl.value = prefs.filter;
+      setSidebarWidth(sidebarWidth, true);
+      if (prefs.sidebarOpen === false) {
+        sidebarOpen = true;
+        toggleSidebar(true);
+      }
+      if (typeof window.addEventListener === 'function') {
+        const flush = () => {
+          if (draftSaveTimer) scheduleSaveDrafts(true);
+        };
+        window.addEventListener('pagehide', flush);
+        window.addEventListener('beforeunload', flush);
+      }
+      try {
+        const isHttp = window.location && (window.location.protocol === 'https:' || window.location.protocol === 'http:');
+        if (isHttp && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+      } catch (e) {}
+    }
+
     initStandaloneTheme();
     initSidebarResizer();
+    initBrowserCacheAndPrefs();
     saveProgress();
     renderSandbox();
-    selectQuestion(ORDERED_IDS[0] || 1);
+    selectQuestion(QUESTION_MAP.has(activeId) ? activeId : (ORDERED_IDS[0] || 1));
   </script>
 </body>
 </html>
