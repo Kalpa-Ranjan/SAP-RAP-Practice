@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAP RAP 231 Coding Challenges &amp; Simulator</title>
+  <title>SAP RAP 237 Coding Challenges &amp; Simulator</title>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
   <link rel="dns-prefetch" href="https://www.gstatic.com" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
@@ -49,7 +49,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-[var(--foreground)] truncate">SAP RAP Workbench</h1>
-            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">231 Challenges</span>
+            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">237 Challenges</span>
           </div>
         </div>
       </div>
@@ -57,7 +57,7 @@
       <!-- Shell Search + Progress + Actions -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <div class="flex items-center gap-2 px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)]">
-          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 231 Solved</span>
+          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 237 Solved</span>
           <div class="hidden sm:block w-16 h-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
             <div id="progress-bar" class="h-full bg-[var(--success)] transition-all duration-300" style="width: 0%"></div>
           </div>
@@ -223,7 +223,7 @@
           &copy; 2026 Kalpa Behera &bull; Open Source (<a href="https://github.com/Kalpa-Ranjan/SAP-RAP-Practice/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline">MIT License</a>) &bull; <a href="https://github.com/Kalpa-Ranjan/SAP-RAP-Practice" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline">GitHub Repo</a>
         </div>
         <p class="leading-relaxed">
-          <strong>Legal &amp; Educational Disclaimer:</strong> This SAP RAP Workbench (231 Challenges) is an independent educational tool and client-side syntax/buffer simulator provided &ldquo;as is&rdquo; without warranty of any kind. It does not connect to an SAP NetWeaver / ABAP Cloud kernel.
+          <strong>Legal &amp; Educational Disclaimer:</strong> This SAP RAP Workbench (237 Challenges) is an independent educational tool and client-side syntax/buffer simulator provided &ldquo;as is&rdquo; without warranty of any kind. It does not connect to an SAP NetWeaver / ABAP Cloud kernel.
         </p>
         <p class="leading-relaxed">
           <strong>Trademarks:</strong> SAP, ABAP, SAP S/4HANA, SAP BTP, and SAP Fiori are trademarks or registered trademarks of SAP SE. This project is not affiliated with, endorsed by, or sponsored by SAP SE.
@@ -1453,6 +1453,38 @@
        "METHOD test_validation_direct.\n  DATA lo_handler TYPE REF TO lhc_travel.\n  \" Instantiate lo_handler FOR TESTING and call validate_dates\nENDMETHOD.",
        "METHOD test_validation_direct.\n  DATA lo_handler TYPE REF TO lhc_travel.\n  DATA ls_failed   TYPE RESPONSE FOR FAILED EARLY ZI_Travel.\n  DATA ls_reported TYPE RESPONSE FOR REPORTED EARLY ZI_Travel.\n  CREATE OBJECT lo_handler FOR TESTING.\n  lo_handler->validate_dates( EXPORTING keys = VALUE #( ( TravelId = '00000001' ) ) CHANGING failed = ls_failed reported = ls_reported ).\nENDMETHOD.",
        [["create\\s+object\\s+lo_handler\\s+for\\s+testing","E683: Instantiate handler via CREATE OBJECT lo_handler FOR TESTING."],["lo_handler->validate_dates","E684: Call handler validation method directly."]],
+       []],
+
+      // === Behavior Pool & Saver Signatures Adjusted Into Existing Topics (232-237) ===
+      [232,"LOGIC","Intermediate","ABAP RAP","Global Behavior Pool (FOR BEHAVIOR OF) & Validate/Determine Signatures","Declare global behavior pool CLASS zbp_i_request DEFINITION PUBLIC ABSTRACT FINAL FOR BEHAVIOR OF zi_request, plus local handler lhc_request with FOR VALIDATE ON SAVE, FOR DETERMINE ON MODIFY, and FOR DETERMINE ON SAVE.","Global pool uses PUBLIC ABSTRACT FINAL FOR BEHAVIOR OF; local handler inherits cl_abap_behavior_handler.",
+       "\" Declare global pool FOR BEHAVIOR OF and local handler FOR VALIDATE ON SAVE / FOR DETERMINE ON MODIFY / SAVE",
+       "CLASS zbp_i_request DEFINITION PUBLIC ABSTRACT FINAL FOR BEHAVIOR OF zi_request.\nENDCLASS.\nCLASS lhc_request DEFINITION INHERITING FROM cl_abap_behavior_handler.\n  PRIVATE SECTION.\n    METHODS check_amount FOR VALIDATE ON SAVE IMPORTING keys FOR Request~CheckAmount.\n    METHODS calculate_net FOR DETERMINE ON MODIFY IMPORTING keys FOR Request~CalculateNet.\n    METHODS set_final_value FOR DETERMINE ON SAVE IMPORTING keys FOR Request~SetFinalValue.\nENDCLASS.",
+       [["for\\s+behavior\\s+of\\s+zi_request","E685: Declare global pool FOR BEHAVIOR OF zi_request."],["for\\s+validate\\s+on\\s+save","E686: Declare FOR VALIDATE ON SAVE method."],["for\\s+determine\\s+on\\s+modify","E687: Declare FOR DETERMINE ON MODIFY method."],["for\\s+determine\\s+on\\s+save","E688: Declare FOR DETERMINE ON SAVE method."]],
+       []],
+      [233,"LOGIC","Advanced","ABAP RAP","Handler Precheck Method Signatures (FOR CREATE / UPDATE / DELETE / ACTION)","Declare precheck handler methods in lhc_request using FOR PRECHECK IMPORTING ... FOR CREATE, FOR UPDATE, FOR DELETE, and FOR ACTION ... REQUEST.","Precheck signatures use FOR PRECHECK IMPORTING followed by FOR CREATE / UPDATE / DELETE / ACTION.",
+       "CLASS lhc_precheck DEFINITION INHERITING FROM cl_abap_behavior_handler.\n  PRIVATE SECTION.\n    \" Declare precheck_create, precheck_update, precheck_delete, precheck_approve\nENDCLASS.",
+       "CLASS lhc_precheck DEFINITION INHERITING FROM cl_abap_behavior_handler.\n  PRIVATE SECTION.\n    METHODS precheck_create  FOR PRECHECK IMPORTING entities FOR CREATE Request.\n    METHODS precheck_update  FOR PRECHECK IMPORTING entities FOR UPDATE Request.\n    METHODS precheck_delete  FOR PRECHECK IMPORTING keys     FOR DELETE Request.\n    METHODS precheck_approve FOR PRECHECK IMPORTING keys     FOR ACTION Request~Approve REQUEST requested_res.\nENDCLASS.",
+       [["for\\s+precheck\\s+importing\\s+entities\\s+for\\s+create","E689: Declare FOR PRECHECK ... FOR CREATE."],["for\\s+precheck\\s+importing\\s+entities\\s+for\\s+update","E690: Declare FOR PRECHECK ... FOR UPDATE."],["for\\s+precheck\\s+importing\\s+keys\\s+for\\s+delete","E691: Declare FOR PRECHECK ... FOR DELETE."],["for\\s+precheck\\s+importing\\s+keys\\s+for\\s+action","E692: Declare FOR PRECHECK ... FOR ACTION."]],
+       []],
+      [234,"ACTION","Intermediate","ABAP RAP","Early Numbering & Defaulting Signatures (FOR NUMBERING, getdefaultsforcreate)","Declare early numbering handler method FOR NUMBERING IMPORTING entities FOR CREATE Request and defaulting handler methods getdefaultsforcreate / getdefaultsfor FOR READ ... RESULT result.","Early numbering uses FOR NUMBERING ... FOR CREATE; defaulting actions use getdefaultsforcreate FOR READ.",
+       "CLASS lhc_num DEFINITION INHERITING FROM cl_abap_behavior_handler.\n  PRIVATE SECTION.\n    \" Declare FOR NUMBERING ... FOR CREATE and getdefaultsforcreate\nENDCLASS.",
+       "CLASS lhc_num DEFINITION INHERITING FROM cl_abap_behavior_handler.\n  PRIVATE SECTION.\n    METHODS earlynumbering_create FOR NUMBERING IMPORTING entities FOR CREATE Request.\n    METHODS getdefaultsforcreate  FOR READ      IMPORTING keys     FOR Request~getDefaultsForCreate RESULT result.\n    \" getdefaultsfor generalizes default value handlers on READ operations\nENDCLASS.",
+       [["for\\s+numbering\\s+importing\\s+entities\\s+for\\s+create","E693: Declare FOR NUMBERING IMPORTING ... FOR CREATE."],["getdefaultsforcreate","E694: Declare getdefaultsforcreate FOR READ ... RESULT result."]],
+       []],
+      [235,"UNMANAGED","Advanced","ABAP RAP","Unmanaged Handler Read-By-Association (FULL / LINK) & FOR FUNCTION Signatures","Declare unmanaged handler methods rba_items FOR READ ... FULL result_requested RESULT result LINK association_links, and calc_totals FOR READ ... FOR FUNCTION ... REQUEST ... RESULT.","RBA handlers accept FULL and LINK; EML function handlers accept FOR FUNCTION ... REQUEST ... RESULT.",
+       "CLASS lhc_unm DEFINITION INHERITING FROM cl_abap_behavior_handler.\n  PRIVATE SECTION.\n    \" Declare rba_items (FULL + LINK) and calc_totals (FOR FUNCTION + REQUEST)\nENDCLASS.",
+       "CLASS lhc_unm DEFINITION INHERITING FROM cl_abap_behavior_handler.\n  PRIVATE SECTION.\n    METHODS rba_items   FOR READ IMPORTING keys_rba FOR READ Request\\_Items FULL result_requested RESULT result LINK association_links.\n    METHODS calc_totals FOR READ IMPORTING keys     FOR FUNCTION Request~CalcTotals REQUEST requested_fields RESULT result.\nENDCLASS.",
+       [["for\\s+read.*full\\s+result_requested.*link","E695: Include FULL ... RESULT ... LINK on RBA handler."],["for\\s+read\\s+importing\\s+keys\\s+for\\s+function","E696: Declare FOR READ ... FOR FUNCTION ... REQUEST ... RESULT."]],
+       []],
+      [236,"COMMIT","Advanced","ABAP RAP","Saver Class Redefinitions (finalize, check_before_save, cleanup_finalize, save, cleanup)","Define local saver class lsc_request inheriting from cl_abap_behavior_saver and declare REDEFINITION for finalize, check_before_save, cleanup_finalize, save, and cleanup.","Saver redefinitions allow you to hook into every phase of the RAP save sequence.",
+       "CLASS lsc_request DEFINITION INHERITING FROM cl_abap_behavior_saver.\n  PROTECTED SECTION.\n    \" Declare REDEFINITION for all 5 saver phases\nENDCLASS.",
+       "CLASS lsc_request DEFINITION INHERITING FROM cl_abap_behavior_saver.\n  PROTECTED SECTION.\n    METHODS finalize          REDEFINITION.\n    METHODS check_before_save REDEFINITION.\n    METHODS cleanup_finalize  REDEFINITION.\n    METHODS save              REDEFINITION.\n    METHODS cleanup           REDEFINITION.\nENDCLASS.",
+       [["methods\\s+finalize\\s+redefinition","E697: Redefine finalize."],["methods\\s+check_before_save\\s+redefinition","E698: Redefine check_before_save."],["methods\\s+cleanup_finalize\\s+redefinition","E699: Redefine cleanup_finalize."],["methods\\s+save\\s+redefinition","E700: Redefine save."],["methods\\s+cleanup\\s+redefinition","E701: Redefine cleanup."]],
+       []],
+      [237,"COMMIT","Advanced","ABAP RAP","Implement check_before_save, cleanup_finalize & cleanup (INTO / CHANGING)","Implement check_before_save (returning failed/reported CHANGING params), cleanup_finalize (discard_temporary_totals), and cleanup (with CLEANUP INTO DATA(lx_err) and clear).","check_before_save rejects invalid save states via failed/reported; cleanup_finalize resets finalize work; cleanup clears buffer.",
+       "CLASS lsc_request IMPLEMENTATION.\n  \" Implement check_before_save, cleanup_finalize, and cleanup\nENDCLASS.",
+       "CLASS lsc_request IMPLEMENTATION.\n  METHOD check_before_save.\n    \" CHANGING parameters failed / reported let saver abort save cleanly\n    IF zcl_request_buffer=>has_errors( ) = abap_true.\n      APPEND VALUE #( RequestId = '00000001' ) TO failed-request.\n    ENDIF.\n  ENDMETHOD.\n  METHOD cleanup_finalize.\n    zcl_request_buffer=>discard_temporary_totals( ).\n  ENDMETHOD.\n  METHOD cleanup.\n    TRY.\n        zcl_request_buffer=>clear( ).\n      CLEANUP INTO DATA(lx_err).\n    ENDTRY.\n  ENDMETHOD.\nENDCLASS.",
+       [["method\\s+check_before_save\\.","E702: Implement METHOD check_before_save."],["method\\s+cleanup_finalize\\.","E703: Implement METHOD cleanup_finalize."],["cleanup\\s+into\\s+data\\(lx_err\\)","E704: Handle exception cleanup via CLEANUP INTO DATA(lx_err)."],["zcl_request_buffer=>clear","E705: Clear unmanaged buffer via zcl_request_buffer=>clear( )."]],
        []]
     ];
 
@@ -1657,10 +1689,10 @@
       BDEF:      [11, 132, 12, 13, 133, 14, 15, 16, 116, 17, 18, 19, 20, 117, 103, 104, 134, 118, 119, 120, 121],
       READ:      [21, 22, 26, 23, 24, 25, 27, 28, 135, 136, 137, 29, 30, 217, 218, 219],
       MODIFY:    [31, 32, 33, 123, 34, 35, 36, 37, 38, 138, 39, 139, 140, 40, 141, 220, 221, 222, 223],
-      LOGIC:     [51, 52, 53, 54, 55, 56, 142, 143, 57, 58, 59, 60, 144, 145, 224, 225],
-      ACTION:    [61, 62, 63, 146, 64, 147, 65, 66, 148, 67, 68, 69, 70],
-      COMMIT:    [41, 42, 43, 44, 45, 46, 149, 47, 48, 49, 50, 150, 151, 226, 227, 228],
-      UNMANAGED: [71, 72, 73, 74, 75, 152, 153, 76, 77, 78, 79, 80, 154, 229],
+      LOGIC:     [51, 52, 53, 54, 55, 56, 142, 143, 57, 58, 59, 60, 144, 145, 224, 225, 232, 233],
+      ACTION:    [61, 62, 63, 146, 64, 147, 65, 66, 148, 67, 68, 69, 70, 234],
+      COMMIT:    [41, 42, 43, 44, 45, 46, 149, 47, 48, 49, 50, 150, 151, 226, 227, 228, 236, 237],
+      UNMANAGED: [71, 72, 73, 74, 75, 152, 153, 235, 76, 77, 78, 79, 80, 154, 229],
       AUTH:      [81, 82, 83, 155, 84, 85, 86, 87, 88, 156, 89, 90, 230],
       CLEANCORE: [91, 92, 158, 93, 94, 216, 97, 98, 95, 96, 157, 124, 211, 212, 213, 214, 215, 99, 100],
       SERVICE:   [101, 106, 159, 231, 114, 115, 125, 160],
