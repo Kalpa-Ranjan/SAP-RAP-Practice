@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAP RAP 210 Coding Challenges &amp; Simulator</title>
+  <title>SAP RAP 216 Coding Challenges &amp; Simulator</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -46,7 +46,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-[var(--foreground)] truncate">SAP RAP Workbench</h1>
-            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">210 Challenges</span>
+            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">216 Challenges</span>
           </div>
         </div>
       </div>
@@ -54,7 +54,7 @@
       <!-- Shell Search + Progress + Actions -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <div class="flex items-center gap-2 px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)]">
-          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 210 Solved</span>
+          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 216 Solved</span>
           <div class="hidden sm:block w-16 h-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
             <div id="progress-bar" class="h-full bg-[var(--success)] transition-all duration-300" style="width: 0%"></div>
           </div>
@@ -1344,6 +1344,38 @@
        "METHOD save_modified.\n  \" Raise ZI_MDM_BusPartner~BusinessPartnerActivated when ChangeStatus = 'A'\nENDMETHOD.",
        "METHOD save_modified.\n  RAISE ENTITY EVENT ZI_MDM_BusPartner~BusinessPartnerActivated\n    FROM VALUE #( FOR ls IN update-buspartner WHERE ( ChangeStatus = 'A' ) (\n      %key   = ls-%key\n      %param = VALUE #( PartnerId = ls-PartnerId Country = ls-Country )\n    ) ).\nENDMETHOD.",
        [["raise\\s+entity\\s+event\\s+zi_mdm_buspartner~businesspartneractivated","E601: Raise 'RAISE ENTITY EVENT ZI_MDM_BusPartner~BusinessPartnerActivated'."],["changestatus\\s*=\\s*'a'","E602: Filter ChangeStatus = 'A'."]],
+       []],
+
+      // === Clean Core Contracts (C0/C1/C2) & Extensibility Levels (A, B, C, D) (211-216) ===
+      [211,"CLEANCORE","Intermediate","ABAP Cloud","C2 Contract: Consume Remote OData V4 API (create_v4_remote_proxy)","Consume a C2-released remote OData V4 API using cl_web_odata_client_factory=>create_v4_remote_proxy with service_definition_name 'ZSC_GR_O4', then call create_resource_for_entity_set( 'GRData' )->create_request_for_read( )->execute( ).","Use create_v4_remote_proxy (C2 Remote API consumption) in ABAP Cloud.",
+       "\" Instantiate C2 OData V4 remote client proxy and execute read\nDATA(lo_proxy) = cl_web_odata_client_factory=>create_v4_remote_proxy( ).",
+       "DATA(lo_proxy) = cl_web_odata_client_factory=>create_v4_remote_proxy(\n  iv_service_definition_name = 'ZSC_GR_O4'\n  io_http_client             = lo_http\n  iv_relative_service_root   = '/sap/opu/odata4/sap/api_gr/'\n).\nDATA(lo_resp) = lo_proxy->create_resource_for_entity_set( 'GRData' )->create_request_for_read( )->execute( ).",
+       [["create_v4_remote_proxy","E603: Use cl_web_odata_client_factory=>create_v4_remote_proxy for C2 OData V4."],["create_resource_for_entity_set","E604: Target entity set via create_resource_for_entity_set( ... )."],["->execute\\s*\\(","E605: Execute read via ->execute( )."]],
+       []],
+      [212,"CLEANCORE","Intermediate","CDS DDL","Clean Core Level A (Tier 1): Pure Released C1 Model","Write a Level A (Tier 1 ABAP Cloud) CDS view ZI_CC_LevelA_Ledger using ONLY C1-released views I_JournalEntryItem and I_CompanyCode with @AccessControl.authorizationCheck: #CHECK (never touch ACDOCA or T001).","Level A = ABAP Cloud + only C0/C1/C2 released SAP APIs/views.",
+       "@AccessControl.authorizationCheck: #CHECK\ndefine view entity ZI_CC_LevelA_Ledger\n  \" Select from C1-released I_JournalEntryItem and associate I_CompanyCode\n{\n  key CompanyCode,\n  key FiscalYear,\n  key AccountingDocument,\n      AmountInCompanyCodeCurrency\n}",
+       "@AccessControl.authorizationCheck: #CHECK\ndefine view entity ZI_CC_LevelA_Ledger\n  as select from I_JournalEntryItem\n  association [0..1] to I_CompanyCode as _CoCode on $projection.CompanyCode = _CoCode.CompanyCode\n{\n  key CompanyCode,\n  key FiscalYear,\n  key AccountingDocument,\n      AmountInCompanyCodeCurrency,\n      _CoCode\n}",
+       [["@accesscontrol\\.authorizationcheck\\s*:\\s*#check","E606: Enforce DCL via @AccessControl.authorizationCheck: #CHECK."],["from\\s+i_journalentryitem","E607: Use C1-released view I_JournalEntryItem."],["association\\s*\\[0\\.\\.1\\]\\s*to\\s+i_companycode","E608: Associate C1-released view I_CompanyCode."]],
+       [["from\\s+(acdoca|t001|bkpf|bseg)","E609 [Level D/C Violation]: Direct raw SAP table read breaks Clean Core Level A."]]],
+      [213,"CLEANCORE","Advanced","ABAP RAP","Clean Core Level B (Tier 2): Wrap Classic BAPI Behind C1 Facade","Implement a Level B (Tier 2) wrapper class zcl_cc_levelb_wrap implementing C1-released interface zif_cc_company_api, encapsulating classic BAPI_COMPANYCODE_GETDETAIL so Tier-1 ABAP Cloud callers only depend on zif_cc_company_api.","Level B wraps classic SAP-released APIs in a C1 custom interface to shield Tier-1 Cloud code.",
+       "CLASS zcl_cc_levelb_wrap DEFINITION PUBLIC FINAL CREATE PUBLIC.\n  PUBLIC SECTION.\n    \" Expose C1 wrapper interface zif_cc_company_api\nENDCLASS.\nCLASS zcl_cc_levelb_wrap IMPLEMENTATION.\n  \" Wrap BAPI_COMPANYCODE_GETDETAIL inside interface method\nENDCLASS.",
+       "CLASS zcl_cc_levelb_wrap DEFINITION PUBLIC FINAL CREATE PUBLIC.\n  PUBLIC SECTION.\n    INTERFACES zif_cc_company_api.\nENDCLASS.\nCLASS zcl_cc_levelb_wrap IMPLEMENTATION.\n  METHOD zif_cc_company_api~get_detail.\n    CALL FUNCTION 'BAPI_COMPANYCODE_GETDETAIL'\n      EXPORTING\n        companycodeid      = iv_company\n      IMPORTING\n        companycode_detail = rs_detail.\n  ENDMETHOD.\nENDCLASS.",
+       [["interfaces\\s+zif_cc_company_api","E610: Implement C1 custom interface zif_cc_company_api."],["method\\s+zif_cc_company_api~get_detail\\.","E611: Implement interface method zif_cc_company_api~get_detail."],["bapi_companycode_getdetail","E612: Encapsulate classic SAP API BAPI_COMPANYCODE_GETDETAIL inside Tier-2 wrapper."]],
+       []],
+      [214,"CLEANCORE","Advanced","ABAP Cloud","Clean Core Level C Remediation: Replace BSEG Read With C1 View","Refactor this Level C technical-debt query (SELECT belnr, bukrs FROM bseg — unreleased internal SAP table) to Clean Core Level A using C1-released view I_OperationalAcctgDocItem.","Level C = unreleased SAP internal objects; remediate by switching to C1-released views like I_OperationalAcctgDocItem.",
+       "\" Remediate Level C unreleased table read\nSELECT belnr, bukrs FROM bseg\n  WHERE bukrs = '1010'\n  INTO TABLE @DATA(lt_items).",
+       "SELECT AccountingDocument, CompanyCode FROM I_OperationalAcctgDocItem\n  WHERE CompanyCode = '1010'\n  INTO TABLE @DATA(lt_items).",
+       [["from\\s+i_operationalacctgdocitem","E613: Replace BSEG with C1-released I_OperationalAcctgDocItem."],["accountingdocument","E614: Use released CDS field AccountingDocument."],["companycode","E615: Filter by CompanyCode."]],
+       [["from\\s+bseg","E616 [Level C Technical Debt]: Remove direct SELECT FROM BSEG."]]],
+      [215,"CLEANCORE","Advanced","ABAP Cloud","Clean Core Level D Fix: Replace Direct BKPF Write With I_JournalEntryTP","Remediate this Level D violation (direct UPDATE on SAP standard table BKPF) to Level A using released RAP BO I_JournalEntryTP (MODIFY ENTITIES OF I_JournalEntryTP ENTITY JournalEntry EXECUTE post) + COMMIT ENTITIES.","Level D = modifications / direct DB writes on SAP standard tables; strictly forbidden in Clean Core.",
+       "\" Fix Level D violation (never modify BKPF directly!)\nUPDATE bkpf SET xblnr = 'FIXED' WHERE bukrs = '1010'.",
+       "MODIFY ENTITIES OF I_JournalEntryTP\n  ENTITY JournalEntry\n  EXECUTE post FROM VALUE #( (\n    %cid   = 'CC_FIX_1'\n    %param = VALUE #( CompanyCode = '1010' PostingDate = '20261218' _glitems = VALUE #( ( GLAccount = '0061000000' AmountInTransactionCurrency = '100.00' Currency = 'USD' ) ) )\n  ) )\n  FAILED DATA(lt_fail).\nCOMMIT ENTITIES.",
+       [["modify\\s+entities\\s+of\\s+i_journalentrytp","E617: Replace direct table write with released BO I_JournalEntryTP."],["commit\\s+entities","E618: Persist via COMMIT ENTITIES."]],
+       [["(insert|update|delete)\\s+(bkpf|bseg|acdoca)","E619 [Level D Violation]: Direct INSERT/UPDATE/DELETE on SAP tables is forbidden!"]]],
+      [216,"CLEANCORE","Advanced","CDS DDL","C0 Extensibility Contract Header (@AbapCatalog.extensibility)","Prepare custom view ZI_Travel_Base for C0 developer/key-user extensibility by adding @AbapCatalog.extensibility: { extensible: true, elementSuffix: 'ZZ', allowNewDatasources: false, dataSources: ['_Travel'] }.","CDS C0 release requires @AbapCatalog.extensibility with extensible: true and a field elementSuffix.",
+       "// Add @AbapCatalog.extensibility annotation for C0 release\ndefine view entity ZI_Travel_Base\n  as select from ztravel as _Travel\n{\n  key _Travel.travel_id as TravelId,\n      _Travel.agency_id as AgencyId\n}",
+       "@AbapCatalog.extensibility: {\n  extensible: true,\n  elementSuffix: 'ZZ',\n  allowNewDatasources: false,\n  dataSources: ['_Travel']\n}\ndefine view entity ZI_Travel_Base\n  as select from ztravel as _Travel\n{\n  key _Travel.travel_id as TravelId,\n      _Travel.agency_id as AgencyId\n}",
+       [["@abapcatalog\\.extensibility","E620: Add @AbapCatalog.extensibility annotation."],["extensible\\s*:\\s*true","E621: Set extensible: true."],["elementsuffix","E622: Specify elementSuffix (e.g. 'ZZ')."],["datasources\\s*:\\s*\\[\\s*'_travel'\\s*\\]","E623: List allowed dataSources: ['_Travel']."]],
        []]
     ];
 
@@ -1500,7 +1532,7 @@
       COMMIT:    [41, 42, 43, 44, 45, 46, 149, 47, 48, 49, 50, 150, 151],
       UNMANAGED: [71, 72, 73, 74, 75, 152, 153, 76, 77, 78, 79, 80, 154],
       AUTH:      [81, 82, 83, 155, 84, 85, 86, 87, 88, 156, 89, 90],
-      CLEANCORE: [91, 92, 158, 93, 94, 95, 96, 157, 124, 97, 98, 99, 100],
+      CLEANCORE: [91, 92, 158, 93, 94, 216, 97, 98, 95, 96, 157, 124, 211, 212, 213, 214, 215, 99, 100],
       SERVICE:   [101, 106, 159, 114, 115, 125, 160],
       FI:        [161, 162, 163, 164, 165, 166, 167, 168],
       CO:        [169, 170, 171, 172],
