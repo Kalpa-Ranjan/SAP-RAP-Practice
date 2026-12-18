@@ -141,7 +141,7 @@
           </div>
 
           <!-- Code Editor Toolbar & Input -->
-          <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[var(--border)] bg-[var(--card)] text-xs">
+          <div id="editor-toolbar" class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[var(--border)] bg-[var(--card)] text-xs">
             <div class="flex items-center gap-2">
               <span class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] font-mono font-semibold text-[var(--primary)]" id="editor-filename">ZCL_RAP_CODE.abap</span>
               <span class="hidden sm:inline text-[var(--muted-foreground)]">Ctrl+Enter to Execute</span>
@@ -170,7 +170,7 @@
         </section>
 
         <!-- Bottom Console & Fiori Data Preview Split -->
-        <div id="output-panels" class="w-full order-2 grid grid-cols-1 md:grid-cols-2 gap-4 items-start scroll-mt-20">
+        <div id="output-panels" class="relative w-full order-2 grid grid-cols-1 md:grid-cols-2 gap-4 items-start scroll-mt-20 transition-transform duration-300 ease-out">
           <!-- Runtime Console Card -->
           <section id="console-card" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 shadow-sm space-y-2.5 transition-all">
             <div class="flex items-center justify-between gap-2">
@@ -1361,6 +1361,7 @@
         setPipeline('idle', 'idle', 'idle');
       }
       out.textContent = msg;
+      if (isOutputElevated) setOutputElevated(true);
     }
 
     function setRunningUI(isRunning) {
@@ -1485,81 +1486,51 @@
     let runTimer2 = null;
     let runCounter = 0;
     let isOutputElevated = false;
-    let flipCleanupTimer = null;
+    let currentLiftPx = 0;
 
     function setOutputElevated(elevate) {
       const panels = document.getElementById('output-panels');
-      const editor = document.getElementById('editor-card');
+      const toolbar = document.getElementById('editor-toolbar');
       const consoleCard = document.getElementById('console-card');
       const sandboxCard = document.getElementById('sandbox-card');
-      if (!panels || !editor) return;
-      if (isOutputElevated === elevate) {
-        if (elevate) {
-          const rect = panels.getBoundingClientRect();
-          if (rect.top < 72 || rect.top > window.innerHeight * 0.65) {
-            window.scrollTo({ top: Math.max(0, window.scrollY + rect.top - 72), behavior: 'smooth' });
-          }
-        }
+      if (!panels) return;
+
+      if (!elevate) {
+        if (!isOutputElevated && currentLiftPx === 0) return;
+        isOutputElevated = false;
+        currentLiftPx = 0;
+        panels.style.transform = '';
+        panels.classList.remove('z-20');
+        if (consoleCard) consoleCard.classList.remove('shadow-xl');
+        if (sandboxCard) sandboxCard.classList.remove('shadow-xl');
         return;
       }
 
-      if (flipCleanupTimer) {
-        clearTimeout(flipCleanupTimer);
-        flipCleanupTimer = null;
-      }
+      isOutputElevated = true;
+      const rect = panels.getBoundingClientRect();
+      const restingTop = rect.top + currentLiftPx;
+      const restingBottom = rect.bottom + currentLiftPx;
+      const toolbarBottom = toolbar ? toolbar.getBoundingClientRect().bottom : 200;
 
-      // Reset any in-flight transform so we measure true resting positions
-      [panels, editor].forEach(el => {
-        el.style.transition = 'none';
-        el.style.transform = '';
-      });
-      const firstPanelsRect = panels.getBoundingClientRect();
-      const firstEditorRect = editor.getBoundingClientRect();
+      // Move up a little bit over the bottom of the editor, keeping header + toolbar visible
+      const maxSafeLift = Math.max(0, Math.round(restingTop - (toolbarBottom + 28)));
+      const viewportOverflow = Math.max(0, restingBottom - (window.innerHeight - 20));
+      const desiredLift = Math.max(110, viewportOverflow + 28);
+      const lift = Math.min(maxSafeLift, desiredLift);
 
-      isOutputElevated = elevate;
-      if (elevate) {
-        panels.classList.remove('order-2');
-        panels.classList.add('order-1');
-        editor.classList.remove('order-1');
-        editor.classList.add('order-2');
-        if (consoleCard) consoleCard.classList.add('shadow-md');
-        if (sandboxCard) sandboxCard.classList.add('shadow-md');
-      } else {
-        panels.classList.remove('order-1');
-        panels.classList.add('order-2');
-        editor.classList.remove('order-2');
-        editor.classList.add('order-1');
-        if (consoleCard) consoleCard.classList.remove('shadow-md');
-        if (sandboxCard) sandboxCard.classList.remove('shadow-md');
-      }
+      currentLiftPx = lift;
+      panels.classList.add('z-20');
+      if (consoleCard) consoleCard.classList.add('shadow-xl');
+      if (sandboxCard) sandboxCard.classList.add('shadow-xl');
+      panels.style.transform = lift > 0 ? 'translateY(-' + lift + 'px)' : '';
 
-      const lastPanelsRect = panels.getBoundingClientRect();
-      const lastEditorRect = editor.getBoundingClientRect();
-      const dyPanels = firstPanelsRect.top - lastPanelsRect.top;
-      const dyEditor = firstEditorRect.top - lastEditorRect.top;
-
-      if (Math.abs(dyPanels) > 1 || Math.abs(dyEditor) > 1) {
-        panels.style.transform = 'translateY(' + dyPanels + 'px)';
-        editor.style.transform = 'translateY(' + dyEditor + 'px)';
-        void panels.offsetHeight;
-        const anim = 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)';
-        panels.style.transition = anim;
-        editor.style.transition = anim;
-        panels.style.transform = 'translateY(0)';
-        editor.style.transform = 'translateY(0)';
-        flipCleanupTimer = setTimeout(() => {
-          [panels, editor].forEach(el => {
-            el.style.transition = '';
-            el.style.transform = '';
-          });
-          flipCleanupTimer = null;
-        }, 340);
-      }
-
-      if (elevate) {
-        const targetTop = Math.max(0, window.scrollY + lastPanelsRect.top - 72);
-        if (lastPanelsRect.top < 72 || lastPanelsRect.top > window.innerHeight * 0.65) {
-          window.scrollTo({ top: targetTop, behavior: 'smooth' });
+      // If still taller than remaining viewport space, gently scroll only the small remainder
+      const liftedTop = restingTop - lift;
+      const liftedBottom = restingBottom - lift;
+      if (liftedBottom > window.innerHeight - 16) {
+        const extraScroll = Math.min(liftedBottom - (window.innerHeight - 16), Math.max(0, liftedTop - 72));
+        if (extraScroll > 4) {
+          window.scrollTo({ top: window.scrollY + extraScroll, behavior: 'smooth' });
         }
       }
     }
