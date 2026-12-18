@@ -170,7 +170,7 @@
         </section>
 
         <!-- Bottom Console & Fiori Data Preview Split -->
-        <div id="output-panels" class="relative w-full order-2 grid grid-cols-1 md:grid-cols-2 gap-4 items-start scroll-mt-20 transition-transform duration-300 ease-out">
+        <div id="output-panels" class="w-full order-2 grid grid-cols-1 md:grid-cols-2 gap-4 items-start scroll-mt-20">
           <!-- Runtime Console Card -->
           <section id="console-card" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 shadow-sm space-y-2.5 transition-all">
             <div class="flex items-center justify-between gap-2">
@@ -1486,53 +1486,81 @@
     let runTimer2 = null;
     let runCounter = 0;
     let isOutputElevated = false;
-    let currentLiftPx = 0;
+    let restingEditorH = 0;
+    let savedInlineEditorH = '';
+    let editorHeightTimer = null;
 
     function setOutputElevated(elevate) {
+      const codeEditor = document.getElementById('code-editor');
+      const lineNumbers = document.getElementById('line-numbers');
       const panels = document.getElementById('output-panels');
-      const toolbar = document.getElementById('editor-toolbar');
       const consoleCard = document.getElementById('console-card');
       const sandboxCard = document.getElementById('sandbox-card');
-      if (!panels) return;
+      if (!codeEditor || !panels) return;
+
+      if (editorHeightTimer) {
+        clearTimeout(editorHeightTimer);
+        editorHeightTimer = null;
+      }
 
       if (!elevate) {
-        if (!isOutputElevated && currentLiftPx === 0) return;
+        if (!isOutputElevated) return;
         isOutputElevated = false;
-        currentLiftPx = 0;
-        panels.style.transform = '';
-        panels.classList.remove('z-20');
-        if (consoleCard) consoleCard.classList.remove('shadow-xl');
-        if (sandboxCard) sandboxCard.classList.remove('shadow-xl');
+        const anim = 'height 260ms cubic-bezier(0.22, 1, 0.36, 1)';
+        codeEditor.style.transition = anim;
+        codeEditor.style.height = restingEditorH + 'px';
+        if (lineNumbers) {
+          lineNumbers.style.transition = anim;
+          lineNumbers.style.height = restingEditorH + 'px';
+        }
+        if (consoleCard) consoleCard.classList.remove('shadow-md');
+        if (sandboxCard) sandboxCard.classList.remove('shadow-md');
+        editorHeightTimer = setTimeout(() => {
+          codeEditor.style.transition = '';
+          codeEditor.style.height = savedInlineEditorH;
+          if (lineNumbers) {
+            lineNumbers.style.transition = '';
+            lineNumbers.style.height = '';
+          }
+          editorHeightTimer = null;
+        }, 270);
         return;
       }
 
-      isOutputElevated = true;
-      const rect = panels.getBoundingClientRect();
-      const restingTop = rect.top + currentLiftPx;
-      const restingBottom = rect.bottom + currentLiftPx;
-      const toolbarBottom = toolbar ? toolbar.getBoundingClientRect().bottom : 200;
-
-      // Move up a little bit over the bottom of the editor, keeping header + toolbar visible
-      const maxSafeLift = Math.max(0, Math.round(restingTop - (toolbarBottom + 28)));
-      const viewportOverflow = Math.max(0, restingBottom - (window.innerHeight - 20));
-      const desiredLift = Math.max(110, viewportOverflow + 28);
-      const lift = Math.min(maxSafeLift, desiredLift);
-
-      currentLiftPx = lift;
-      panels.classList.add('z-20');
-      if (consoleCard) consoleCard.classList.add('shadow-xl');
-      if (sandboxCard) sandboxCard.classList.add('shadow-xl');
-      panels.style.transform = lift > 0 ? 'translateY(-' + lift + 'px)' : '';
-
-      // If still taller than remaining viewport space, gently scroll only the small remainder
-      const liftedTop = restingTop - lift;
-      const liftedBottom = restingBottom - lift;
-      if (liftedBottom > window.innerHeight - 16) {
-        const extraScroll = Math.min(liftedBottom - (window.innerHeight - 16), Math.max(0, liftedTop - 72));
-        if (extraScroll > 4) {
-          window.scrollTo({ top: window.scrollY + extraScroll, behavior: 'smooth' });
-        }
+      const wasElevated = isOutputElevated;
+      if (!wasElevated) {
+        restingEditorH = codeEditor.offsetHeight || 256;
+        savedInlineEditorH = codeEditor.style.height || '';
+        isOutputElevated = true;
       }
+
+      const panelsRect = panels.getBoundingClientRect();
+      const currentH = codeEditor.offsetHeight || restingEditorH;
+      const expectedFullBottom = panelsRect.bottom + (restingEditorH - currentH);
+      const viewportOverflow = Math.max(0, expectedFullBottom - (window.innerHeight - 20));
+      const shrinkPx = Math.max(95, viewportOverflow + 20);
+      const minEditorH = Math.min(124, restingEditorH);
+      const compactH = Math.max(minEditorH, restingEditorH - shrinkPx);
+
+      if (!wasElevated) {
+        codeEditor.style.transition = 'none';
+        codeEditor.style.height = restingEditorH + 'px';
+        if (lineNumbers) {
+          lineNumbers.style.transition = 'none';
+          lineNumbers.style.height = restingEditorH + 'px';
+        }
+        void codeEditor.offsetHeight;
+      }
+
+      const anim = 'height 260ms cubic-bezier(0.22, 1, 0.36, 1)';
+      codeEditor.style.transition = anim;
+      codeEditor.style.height = compactH + 'px';
+      if (lineNumbers) {
+        lineNumbers.style.transition = anim;
+        lineNumbers.style.height = compactH + 'px';
+      }
+      if (consoleCard) consoleCard.classList.add('shadow-md');
+      if (sandboxCard) sandboxCard.classList.add('shadow-md');
     }
 
     document.addEventListener('click', function (e) {
