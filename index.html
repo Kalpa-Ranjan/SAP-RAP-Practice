@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAP RAP 200 Coding Challenges &amp; Simulator</title>
+  <title>SAP RAP 210 Coding Challenges &amp; Simulator</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -46,7 +46,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-[var(--foreground)] truncate">SAP RAP Workbench</h1>
-            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">200 Challenges</span>
+            <span class="hidden lg:inline-block px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--primary)]">210 Challenges</span>
           </div>
         </div>
       </div>
@@ -54,7 +54,7 @@
       <!-- Shell Search + Progress + Actions -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <div class="flex items-center gap-2 px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)]">
-          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 200 Solved</span>
+          <span id="progress-label" class="text-xs font-bold text-[var(--foreground)] tabular-nums">0 / 210 Solved</span>
           <div class="hidden sm:block w-16 h-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
             <div id="progress-bar" class="h-full bg-[var(--success)] transition-all duration-300" style="width: 0%"></div>
           </div>
@@ -1290,6 +1290,60 @@
        "METHOD if_apj_rt_run~execute.\n  \" Trigger runPeriodClose via EML and COMMIT ENTITIES\nENDMETHOD.",
        "METHOD if_apj_rt_run~execute.\n  TRY.\n      MODIFY ENTITIES OF ZI_RTR_CloseTask\n        ENTITY CloseTask\n        EXECUTE runPeriodClose FROM VALUE #( ( TaskId = 'CLOSE_2026_12' ) )\n        FAILED DATA(lt_fail).\n      COMMIT ENTITIES RESPONSE OF ZI_RTR_CloseTask FAILED DATA(lt_c_fail) REPORTED DATA(lt_c_rep).\n    CATCH cx_root INTO DATA(lx_err).\n  ENDTRY.\nENDMETHOD.",
        [["method\\s+if_apj_rt_run~execute\\.","E571: Implement inside METHOD if_apj_rt_run~execute."],["execute\\s+runperiodclose","E572: Trigger EXECUTE runPeriodClose."],["commit\\s+entities","E573: Persist close job via COMMIT ENTITIES."]],
+       []],
+
+      // === RTR Sub-Process 2: Fixed Asset Accounting & Depreciation (201-204) ===
+      [201,"RTR","Intermediate","CDS DDL","RTR Asset Flow 1: Fixed Asset Net Book Value CDS","RTR Asset Accounting Sub-Process (Step 1): Build CDS view ZI_RTR_FixedAsset on zrtr_asset computing NetBookValue = acquisition_val - accum_depr with @Semantics.amount.currencyCode.","Compute NetBookValue = acquisition_val - accum_depr and link to CurrencyCode.",
+       "define root view entity ZI_RTR_FixedAsset\n  as select from zrtr_asset\n{\n  key asset_id       as AssetId,\n      company_code   as CompanyCode,\n      currency_code  as CurrencyCode,\n      acquisition_val as AcquisitionVal,\n      accum_depr     as AccumDepr\n      // Add NetBookValue calculation with currency annotation\n}",
+       "define root view entity ZI_RTR_FixedAsset\n  as select from zrtr_asset\n{\n  key asset_id        as AssetId,\n      company_code    as CompanyCode,\n      currency_code   as CurrencyCode,\n      @Semantics.amount.currencyCode: 'CurrencyCode'\n      acquisition_val as AcquisitionVal,\n      @Semantics.amount.currencyCode: 'CurrencyCode'\n      accum_depr      as AccumDepr,\n      @Semantics.amount.currencyCode: 'CurrencyCode'\n      acquisition_val - accum_depr as NetBookValue\n}",
+       [["acquisition_val\\s*-\\s*accum_depr\\s+as\\s+netbookvalue","E574: Compute acquisition_val - accum_depr as NetBookValue."],["@semantics\\.amount\\.currencycode\\s*:\\s*'currencycode'","E575: Add @Semantics.amount.currencyCode: 'CurrencyCode'."]],
+       []],
+      [202,"RTR","Intermediate","ABAP RAP","RTR Asset Flow 2: Straight-Line Depreciation Determination","RTR Asset Accounting Sub-Process (Step 2): In determination calc_depreciation, calculate MonthlyDepr = ( AcquisitionVal - SalvageVal ) / UsefulLifeMonths when UsefulLifeMonths > 0 and update IN LOCAL MODE.","Compute straight-line depreciation per month and update via MODIFY ENTITIES IN LOCAL MODE.",
+       "METHOD calc_depreciation.\n  READ ENTITIES OF ZI_RTR_FixedAsset IN LOCAL MODE\n    ENTITY Asset FIELDS ( AcquisitionVal SalvageVal UsefulLifeMonths ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_assets).\n  \" Update MonthlyDepr via IN LOCAL MODE\nENDMETHOD.",
+       "METHOD calc_depreciation.\n  READ ENTITIES OF ZI_RTR_FixedAsset IN LOCAL MODE\n    ENTITY Asset FIELDS ( AcquisitionVal SalvageVal UsefulLifeMonths ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_assets).\n  DELETE lt_assets WHERE UsefulLifeMonths <= 0.\n  IF lt_assets IS NOT INITIAL.\n    MODIFY ENTITIES OF ZI_RTR_FixedAsset IN LOCAL MODE\n      ENTITY Asset UPDATE FIELDS ( MonthlyDepr )\n      WITH VALUE #( FOR ls IN lt_assets (\n        %tky        = ls-%tky\n        MonthlyDepr = ( ls-AcquisitionVal - ls-SalvageVal ) / ls-UsefulLifeMonths\n      ) ).\n  ENDIF.\nENDMETHOD.",
+       [["usefullifemonths\\s*<=\\s*0","E576: Guard against zero UsefulLifeMonths."],["\\(\\s*ls-acquisitionval\\s*-\\s*ls-salvageval\\s*\\)\\s*/\\s*ls-usefullifemonths","E577: Calculate ( AcquisitionVal - SalvageVal ) / UsefulLifeMonths."],["modify\\s+entities\\s+of\\s+zi_rtr_fixedasset\\s+in\\s+local\\s+mode","E578: Update MonthlyDepr via IN LOCAL MODE."]],
+       []],
+      [203,"RTR","Advanced","ABAP RAP","RTR Asset Flow 3: Asset Retirement & Capitalization Validation","RTR Asset Accounting Sub-Process (Step 3): In validate_retirement, block asset retirement in failed-asset and reported-asset if CapitalizedDate IS INITIAL OR RetirementProceeds < 0.","Uncapitalized assets or negative scrap proceeds cannot be retired.",
+       "METHOD validate_retirement.\n  READ ENTITIES OF ZI_RTR_FixedAsset IN LOCAL MODE\n    ENTITY Asset FIELDS ( CapitalizedDate RetirementProceeds ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_assets).\n  \" Block invalid asset retirement\nENDMETHOD.",
+       "METHOD validate_retirement.\n  READ ENTITIES OF ZI_RTR_FixedAsset IN LOCAL MODE\n    ENTITY Asset FIELDS ( CapitalizedDate RetirementProceeds ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_assets).\n  LOOP AT lt_assets INTO DATA(ls_ast) WHERE CapitalizedDate IS INITIAL OR ls_ast-RetirementProceeds < 0.\n    APPEND VALUE #( %tky = ls_ast-%tky ) TO failed-asset.\n    APPEND VALUE #(\n      %tky = ls_ast-%tky\n      %msg = new_message_with_text( severity = if_abap_behv_message=>severity-error text = 'Asset must be capitalized with non-negative proceeds' )\n    ) TO reported-asset.\n  ENDLOOP.\nENDMETHOD.",
+       [["capitalizeddate\\s+is\\s+initial","E579: Verify CapitalizedDate is populated."],["retirementproceeds\\s*<\\s*0","E580: Reject negative RetirementProceeds."],["to\\s+failed-asset","E581: Reject via failed-asset."]],
+       []],
+      [204,"RTR","Advanced","ABAP EML","RTR Asset Flow 4: Post Monthly Depreciation Run via I_JournalEntryTP","RTR Asset Accounting Sub-Process (Step 4): Post monthly asset depreciation expense ('0064000000' Debit / '0019900000' Accum Depr Credit) via released RAP BO I_JournalEntryTP EXECUTE post + COMMIT ENTITIES.","Use I_JournalEntryTP EXECUTE post with balanced Debit/Credit _glitems and COMMIT ENTITIES.",
+       "MODIFY ENTITIES OF I_JournalEntryTP\n  ENTITY JournalEntry\n  \" Post depreciation expense Debit and Accum Depr Credit lines",
+       "MODIFY ENTITIES OF I_JournalEntryTP\n  ENTITY JournalEntry\n  EXECUTE post FROM VALUE #( (\n    %cid   = 'DEPR_POST'\n    %param = VALUE #(\n      CompanyCode = '1010'\n      PostingDate = '20261231'\n      _glitems    = VALUE #(\n        ( GLAccount = '0064000000' AmountInTransactionCurrency = '500.00'  Currency = 'USD' )\n        ( GLAccount = '0019900000' AmountInTransactionCurrency = '-500.00' Currency = 'USD' )\n      )\n    )\n  ) )\n  FAILED DATA(lt_depr_fail).\nCOMMIT ENTITIES RESPONSE OF I_JournalEntryTP FAILED DATA(lt_c_fail) REPORTED DATA(lt_c_rep).",
+       [["modify\\s+entities\\s+of\\s+i_journalentrytp","E582: Post via released BO I_JournalEntryTP."],["0064000000","E583: Include Depreciation Expense GL '0064000000'."],["0019900000","E584: Include Accum Depreciation GL '0019900000'."],["commit\\s+entities","E585: Commit depreciation run via COMMIT ENTITIES."]],
+       []],
+
+      // === 19. Real-Time MDM: Business Partner Governance Flow (205-210) ===
+      [205,"MDM","Intermediate","CDS DDL","MDM Flow 1: Business Partner & Tax Staging CDS (ZI_MDM_BusPartner)","Step 1 of MDM Business Partner Governance: Define root CDS view ZI_MDM_BusPartner on zmdm_bp exposing PartnerId, PartnerName, TaxNumber, Country, ChangeStatus, and association to I_Country.","Associate I_Country as _Country on $projection.Country = _Country.Country.",
+       "define root view entity ZI_MDM_BusPartner\n  as select from zmdm_bp\n  // Add association to I_Country\n{\n  key bp_req_uuid   as BpReqUuid,\n      partner_id    as PartnerId,\n      partner_name  as PartnerName,\n      tax_number    as TaxNumber,\n      country       as Country,\n      change_status as ChangeStatus\n}",
+       "define root view entity ZI_MDM_BusPartner\n  as select from zmdm_bp\n  association [0..1] to I_Country as _Country on $projection.Country = _Country.Country\n{\n  key bp_req_uuid   as BpReqUuid,\n      partner_id    as PartnerId,\n      partner_name  as PartnerName,\n      tax_number    as TaxNumber,\n      country       as Country,\n      change_status as ChangeStatus,\n      _Country\n}",
+       [["define\\s+root\\s+view\\s+entity\\s+zi_mdm_buspartner","E586: Define root view entity ZI_MDM_BusPartner."],["association\\s*\\[0\\.\\.1\\]\\s*to\\s+i_country","E587: Associate I_Country as _Country."]],
+       []],
+      [206,"MDM","Intermediate","RAP BDEF","MDM Flow 2: BP Golden Record Change Request Draft BDEF","Step 2 of MDM flow: Configure managed draft BDEF for ZI_MDM_BusPartner under strict ( 2 ); with draft table zmdm_bp_d, validation checkDuplicateTax on save, and actions approveBp / rejectBp returning $self.","Include strict ( 2 );, with draft;, draft table zmdm_bp_d, checkDuplicateTax validation, and approveBp / rejectBp actions.",
+       "managed implementation in class zbp_i_mdm_buspartner unique;\nstrict ( 2 );\nwith draft;\n\ndefine behavior for ZI_MDM_BusPartner alias BusPartner\npersistent table zmdm_bp\n// Add draft table, lock, validation checkDuplicateTax, and approveBp / rejectBp actions\n{\n  create;\n  update;\n}",
+       "managed implementation in class zbp_i_mdm_buspartner unique;\nstrict ( 2 );\nwith draft;\n\ndefine behavior for ZI_MDM_BusPartner alias BusPartner\npersistent table zmdm_bp\ndraft table zmdm_bp_d\nlock master total etag LastChangedAt\nauthorization master ( instance )\n{\n  create;\n  update;\n  validation checkDuplicateTax on save { create; field TaxNumber, Country; }\n  action ( features : instance ) approveBp result [1] $self;\n  action ( features : instance ) rejectBp result [1] $self;\n}",
+       [["draft\\s+table\\s+zmdm_bp_d","E588: Add draft table zmdm_bp_d."],["validation\\s+checkduplicatetax\\s+on\\s+save","E589: Register validation checkDuplicateTax on save."],["action\\s*\\(\\s*features\\s*:\\s*instance\\s*\\)\\s*approvebp","E590: Define instance action approveBp."],["action\\s*\\(\\s*features\\s*:\\s*instance\\s*\\)\\s*rejectbp","E591: Define instance action rejectBp."]],
+       []],
+      [207,"MDM","Intermediate","ABAP RAP","MDM Flow 3: Duplicate VAT / Tax Number Validation","Step 3 of MDM flow: In validate_dup_tax, query I_BusinessPartnerTaxNumber for matching BPTaxNumber; if found (sy-subrc = 0), reject duplicate BP creation via failed-buspartner and %element-TaxNumber in reported-buspartner.","Query released view I_BusinessPartnerTaxNumber to block duplicate Tax IDs.",
+       "METHOD validate_dup_tax.\n  READ ENTITIES OF ZI_MDM_BusPartner IN LOCAL MODE\n    ENTITY BusPartner FIELDS ( TaxNumber ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_bp).\n  \" Query I_BusinessPartnerTaxNumber and reject duplicates\nENDMETHOD.",
+       "METHOD validate_dup_tax.\n  READ ENTITIES OF ZI_MDM_BusPartner IN LOCAL MODE\n    ENTITY BusPartner FIELDS ( TaxNumber ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_bp).\n  LOOP AT lt_bp INTO DATA(ls_bp).\n    SELECT SINGLE BusinessPartner FROM I_BusinessPartnerTaxNumber\n      WHERE BPTaxNumber = @ls_bp-TaxNumber\n      INTO @DATA(lv_exist).\n    IF sy-subrc = 0.\n      APPEND VALUE #( %tky = ls_bp-%tky ) TO failed-buspartner.\n      APPEND VALUE #(\n        %tky               = ls_bp-%tky\n        %element-TaxNumber = if_abap_behv=>mk-on\n        %msg               = new_message_with_text( severity = if_abap_behv_message=>severity-error text = 'Duplicate Business Partner Tax ID detected' )\n      ) TO reported-buspartner.\n    ENDIF.\n  ENDLOOP.\nENDMETHOD.",
+       [["from\\s+i_businesspartnertaxnumber","E592: Query released view I_BusinessPartnerTaxNumber."],["to\\s+failed-buspartner","E593: Reject duplicate in failed-buspartner."],["%element-taxnumber","E594: Highlight TaxNumber in reported-buspartner."]],
+       []],
+      [208,"MDM","Advanced","ABAP RAP","MDM Flow 4: Dual-Control (4-Eyes) Steward Approval Auth","Step 4 of MDM flow: In get_instance_authorizations, prevent self-approval on %action-approveBp by returning if_abap_behv=>auth-unauthorized whenever cl_abap_context_info=>get_user_alias( ) = ls-CreatedByUser.","Enforce 4-Eyes separation of duties: creator cannot self-approve a BP change request.",
+       "METHOD get_instance_authorizations.\n  READ ENTITIES OF ZI_MDM_BusPartner IN LOCAL MODE\n    ENTITY BusPartner FIELDS ( CreatedByUser ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_bp).\n  \" Deny %action-approveBp if current user equals CreatedByUser\nENDMETHOD.",
+       "METHOD get_instance_authorizations.\n  READ ENTITIES OF ZI_MDM_BusPartner IN LOCAL MODE\n    ENTITY BusPartner FIELDS ( CreatedByUser ) WITH CORRESPONDING #( keys )\n    RESULT DATA(lt_bp).\n  DATA(lv_user) = cl_abap_context_info=>get_user_alias( ).\n  IF requested_authorizations-%action-approveBp = if_abap_behv=>mk-on.\n    result = VALUE #( FOR ls IN lt_bp (\n      %tky              = ls-%tky\n      %action-approveBp = COND #( WHEN lv_user = ls-CreatedByUser THEN if_abap_behv=>auth-unauthorized ELSE if_abap_behv=>auth-allowed )\n    ) ).\n  ENDIF.\nENDMETHOD.",
+       [["cl_abap_context_info=>get_user_alias","E595: Lookup current user via cl_abap_context_info=>get_user_alias( )."],["%action-approvebp","E596: Check %action-approveBp authorization."],["if_abap_behv=>auth-unauthorized","E597: Deny self-approval with if_abap_behv=>auth-unauthorized."]],
+       []],
+      [209,"MDM","Advanced","ABAP EML","MDM Flow 5: Replicate Golden BP via Released I_BusinessPartnerTP_3","Step 5 of MDM flow (Clean Core): Create/activate golden Business Partner record via released RAP BO I_BusinessPartnerTP_3 (CREATE BusinessPartner + CREATE BY \\_BusinessPartnerAddress) instead of legacy BAPI_BUPA_CREATE_FROM_DATA.","Use I_BusinessPartnerTP_3 for Clean Core BP creation.",
+       "MODIFY ENTITIES OF I_BusinessPartnerTP_3\n  ENTITY BusinessPartner\n  \" Create BusinessPartner and _BusinessPartnerAddress",
+       "MODIFY ENTITIES OF I_BusinessPartnerTP_3\n  ENTITY BusinessPartner\n  CREATE FIELDS ( BusinessPartnerCategory OrganizationBPName1 )\n  WITH VALUE #( ( %cid = 'BP1' BusinessPartnerCategory = '2' OrganizationBPName1 = 'Global Supplier Corp' ) )\n  CREATE BY \\_BusinessPartnerAddress\n  FIELDS ( Country CityName )\n  WITH VALUE #( ( %cid_ref = 'BP1' %target = VALUE #( ( %cid = 'BPA1' Country = 'US' CityName = 'Chicago' ) ) ) )\n  MAPPED DATA(lt_bp_map)\n  FAILED DATA(lt_bp_fail).",
+       [["modify\\s+entities\\s+of\\s+i_businesspartnertp_3","E598: Call released BO I_BusinessPartnerTP_3."],["create\\s+by\\s+\\\\_businesspartneraddress","E599: Create address via CREATE BY \\_BusinessPartnerAddress."]],
+       [["bapi_bupa_create_from_data","E600 [Clean Core]: Legacy BAPI_BUPA_CREATE_FROM_DATA forbidden; use I_BusinessPartnerTP_3."]]],
+      [210,"MDM","Advanced","ABAP RAP","MDM Flow 6: Raise BusinessPartnerActivated Event in Save","Step 6 of MDM flow: In save_modified, raise async event ZI_MDM_BusPartner~BusinessPartnerActivated for approved records (ChangeStatus = 'A') passing PartnerId and Country payload so FI/PTP/O2C downstream systems sync.","Notify downstream modules asynchronously via RAISE ENTITY EVENT.",
+       "METHOD save_modified.\n  \" Raise ZI_MDM_BusPartner~BusinessPartnerActivated when ChangeStatus = 'A'\nENDMETHOD.",
+       "METHOD save_modified.\n  RAISE ENTITY EVENT ZI_MDM_BusPartner~BusinessPartnerActivated\n    FROM VALUE #( FOR ls IN update-buspartner WHERE ( ChangeStatus = 'A' ) (\n      %key   = ls-%key\n      %param = VALUE #( PartnerId = ls-PartnerId Country = ls-Country )\n    ) ).\nENDMETHOD.",
+       [["raise\\s+entity\\s+event\\s+zi_mdm_buspartner~businesspartneractivated","E601: Raise 'RAISE ENTITY EVENT ZI_MDM_BusPartner~BusinessPartnerActivated'."],["changestatus\\s*=\\s*'a'","E602: Filter ChangeStatus = 'A'."]],
        []]
     ];
 
@@ -1431,7 +1485,8 @@
       { key: 'PTP',       name: 'Real-Time PTP (Procure-to-Pay)' },
       { key: 'O2C',       name: 'Real-Time O2C (Order-to-Cash)' },
       { key: 'RTR',       name: 'Real-Time RTR (Record-to-Report)' },
-      { key: 'HR',        name: 'Real-Time HR (HCM & Leave)' }
+      { key: 'HR',        name: 'Real-Time HR (HCM & Leave)' },
+      { key: 'MDM',       name: 'Real-Time MDM (Business Partner)' }
     ];
 
     const FLOW_ORDER = {
@@ -1451,8 +1506,9 @@
       CO:        [169, 170, 171, 172],
       PTP:       [181, 182, 173, 174, 183, 184, 185, 186],
       O2C:       [187, 188, 189, 175, 190, 176, 191, 192],
-      RTR:       [193, 194, 195, 196, 197, 198, 199, 200],
-      HR:        [177, 178, 179, 180]
+      RTR:       [193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204],
+      HR:        [177, 178, 179, 180],
+      MDM:       [205, 206, 207, 208, 209, 210]
     };
     function sortByRapFlow(qs, catKey) {
       const order = FLOW_ORDER[catKey];
@@ -1576,7 +1632,7 @@
 
       // Render compact 2x5 Category Tiles inside Left Bar
       catGrid.innerHTML = '';
-      CATEGORIES.forEach(cat => {
+      CATEGORIES.forEach((cat, catIdx) => {
         const totalInCat = QUESTIONS.filter(q => q.cat === cat.key).length;
         const solvedInCat = QUESTIONS.filter(q => q.cat === cat.key && solvedSet.has(q.id)).length;
         const isSel = selectedCat === cat.key;
@@ -1587,7 +1643,8 @@
         card.onmouseenter = () => showTip(card, fullCatTip);
         card.onmouseleave = hideTip;
         card.onclick = () => selectCategory(cat.key);
-        card.className = 'text-left px-2 py-1.5 rounded-lg border transition-all cursor-pointer flex items-center justify-between gap-1 text-xs ' +
+        const spanCls = (catIdx === CATEGORIES.length - 1 && CATEGORIES.length % 2 === 1) ? 'col-span-2 ' : '';
+        card.className = spanCls + 'text-left px-2 py-1.5 rounded-lg border transition-all cursor-pointer flex items-center justify-between gap-1 text-xs ' +
           (isSel
             ? 'bg-[var(--background)] border-[var(--primary)] ring-1 ring-[var(--primary)] font-semibold'
             : 'bg-[var(--background)] border-[var(--border)] hover:border-[var(--primary)]');
@@ -2163,7 +2220,7 @@
       if (q.cat === 'BDEF' || q.cat === 'CDS' || q.cat === 'AUTH' || q.cat === 'CLEANCORE' || q.cat === 'SERVICE') {
         logs.push('[Artifact Check] ' + q.lang + ' structure verified for challenge #' + (DISP_NUM[q.id] || q.id) + '.');
       }
-      if (q.cat === 'FI' || q.cat === 'CO' || q.cat === 'PTP' || q.cat === 'O2C' || q.cat === 'RTR' || q.cat === 'HR') {
+      if (q.cat === 'FI' || q.cat === 'CO' || q.cat === 'PTP' || q.cat === 'O2C' || q.cat === 'RTR' || q.cat === 'HR' || q.cat === 'MDM') {
         logs.push('[Business Process Check] Real-Time ' + q.cat + ' SAP RAP pattern verified for challenge #' + (DISP_NUM[q.id] || q.id) + '.');
       }
 
